@@ -30,7 +30,14 @@ export default async function BriefingsPage({
           Vendor &amp; CERT Security Bulletins
         </h1>
         <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
-          Advisories and research from CISA, Microsoft MSRC, Google Project Zero, GitHub Security, Cloudflare, and public threat feeds with extracted CVE links.
+          Advisories and research from CISA, Microsoft MSRC, Google Project Zero, GitHub Security, Cloudflare, and public threat feeds ({items.length.toLocaleString()} matching bulletins)
+          {activeStacks.length > 0 ? (
+            <span className="ml-2 font-mono-code text-xs" style={{ color: 'var(--accent-blue)' }}>
+              · Scoped to My Stack ({activeStacks.length})
+            </span>
+          ) : (
+            '.'
+          )}
         </p>
       </div>
 

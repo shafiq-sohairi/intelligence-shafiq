@@ -39,7 +39,14 @@ export default async function AdvisoriesPage({
           Package Advisories (GHSA)
         </h1>
         <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
-          Reviewed open-source package advisories from the GitHub Advisory Database ({total.toLocaleString()} matching records).
+          Reviewed open-source package advisories from the GitHub Advisory Database ({total.toLocaleString()} matching records)
+          {activeStacks.length > 0 ? (
+            <span className="ml-2 font-mono-code text-xs" style={{ color: 'var(--accent-blue)' }}>
+              · Scoped to My Stack ({activeStacks.length})
+            </span>
+          ) : (
+            '.'
+          )}
         </p>
       </div>
 

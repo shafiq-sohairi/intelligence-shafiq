@@ -1,7 +1,7 @@
 import type { TiDatabase } from './client';
 import crypto from 'node:crypto';
 import { defangIndicator, extractCveIds } from '../lib/defang';
-import { matchTechStacks } from '../lib/tech-stacks';
+import { matchIocTechStacks, matchTechStacks } from '../lib/tech-stacks';
 
 export interface CveUpsertInput {
   id: string;
@@ -439,6 +439,8 @@ export function upsertExploitsBatch(db: TiDatabase, items: ExploitUpsertInput[])
     const insertCveStack = db.prepare(`
       INSERT OR IGNORE INTO cve_stack_tags (stack_id, cve_id) VALUES (?, ?)
     `);
+    const readCveStacksJson = db.prepare(`SELECT stack_tags_json FROM cves WHERE id = ?`);
+    const updateCveStacksJson = db.prepare(`UPDATE cves SET stack_tags_json = ? WHERE id = ?`);
     for (const item of batch) {
       const cveId = item.cveId.toUpperCase();
       const desc = item.description
@@ -446,7 +448,7 @@ export function upsertExploitsBatch(db: TiDatabase, items: ExploitUpsertInput[])
         : `Public Proof-of-Concept repository published on GitHub (${item.fullName}).`;
       const stacks = matchTechStacks({ description: `${item.fullName} ${item.description ?? ''}` });
       const ts = item.pushedAt ?? item.discoveredAt ?? now;
-      ensureCveStub.run(
+      const stubInfo = ensureCveStub.run(
         cveId,
         desc,
         ts,
@@ -455,6 +457,19 @@ export function upsertExploitsBatch(db: TiDatabase, items: ExploitUpsertInput[])
         JSON.stringify(stacks),
         now
       );
+      if (stacks.length > 0 && stubInfo.changes === 0) {
+        const existing = readCveStacksJson.get(cveId) as { stack_tags_json: string } | undefined;
+        if (existing) {
+          let prev: string[] = [];
+          try {
+            prev = JSON.parse(existing.stack_tags_json);
+          } catch {
+            prev = [];
+          }
+          const merged = Array.from(new Set([...prev, ...stacks]));
+          updateCveStacksJson.run(JSON.stringify(merged), cveId);
+        }
+      }
       for (const s of stacks) {
         insertCveStack.run(s, cveId);
       }
@@ -475,18 +490,24 @@ export function upsertIocsBatch(db: TiDatabase, items: IocUpsertInput[]): number
     INSERT INTO iocs (
       id, source, ioc_type, ioc_value, ioc_defanged,
       threat_type, malware_family, confidence_level,
-      first_seen_at, last_seen_at, tags_json, reference_url
+      first_seen_at, last_seen_at, tags_json, reference_url, stack_tags_json
     ) VALUES (
       @id, @source, @iocType, @iocValue, @iocDefanged,
       @threatType, @malwareFamily, @confidenceLevel,
-      @firstSeenAt, @lastSeenAt, @tagsJson, @referenceUrl
+      @firstSeenAt, @lastSeenAt, @tagsJson, @referenceUrl, @stackTagsJson
     )
     ON CONFLICT(id) DO UPDATE SET
       last_seen_at = COALESCE(excluded.last_seen_at, iocs.last_seen_at),
       malware_family = COALESCE(excluded.malware_family, iocs.malware_family),
       confidence_level = COALESCE(excluded.confidence_level, iocs.confidence_level),
       tags_json = CASE WHEN excluded.tags_json != '[]' THEN excluded.tags_json ELSE iocs.tags_json END,
-      reference_url = COALESCE(excluded.reference_url, iocs.reference_url)
+      reference_url = COALESCE(excluded.reference_url, iocs.reference_url),
+      stack_tags_json = CASE WHEN excluded.stack_tags_json != '[]' THEN excluded.stack_tags_json ELSE iocs.stack_tags_json END
+  `);
+
+  const readCveStacks = db.prepare(`SELECT stack_id FROM cve_stack_tags WHERE cve_id = ?`);
+  const insertIocStack = db.prepare(`
+    INSERT OR IGNORE INTO ioc_stack_tags (stack_id, ioc_id) VALUES (?, ?)
   `);
 
   const tx = db.transaction((batch: IocUpsertInput[]) => {
@@ -498,6 +519,24 @@ export function upsertIocsBatch(db: TiDatabase, items: IocUpsertInput[]): number
         .update(`${item.source}:${item.iocType}:${rawVal}`)
         .digest('hex')
         .slice(0, 24);
+
+      const stackSet = new Set<string>(
+        matchIocTechStacks({
+          iocValue: rawVal,
+          threatType: item.threatType,
+          malwareFamily: item.malwareFamily,
+          tags: item.tags,
+          referenceUrl: item.referenceUrl,
+        })
+      );
+      const referencedCves = extractCveIds(
+        `${(item.tags ?? []).join(' ')} ${item.malwareFamily ?? ''} ${item.referenceUrl ?? ''}`
+      );
+      for (const cveId of referencedCves) {
+        const rows = readCveStacks.all(cveId) as Array<{ stack_id: string }>;
+        for (const r of rows) stackSet.add(r.stack_id);
+      }
+      const stackList = Array.from(stackSet);
 
       stmt.run({
         id,
@@ -512,7 +551,12 @@ export function upsertIocsBatch(db: TiDatabase, items: IocUpsertInput[]): number
         lastSeenAt: item.lastSeenAt ?? null,
         tagsJson: JSON.stringify(item.tags ?? []),
         referenceUrl: item.referenceUrl ?? null,
+        stackTagsJson: JSON.stringify(stackList),
       });
+
+      for (const s of stackList) {
+        insertIocStack.run(s, id);
+      }
     }
   });
 

@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { buildPublicHealthReport } from '@/lib/health';
+import { getPlatformStats } from '@/db/queries';
+import { resolveServerStackContext } from '@/lib/stack-server';
 import { formatRelativeAge } from '@/components/Badges';
 import { LiveEndpointProber } from '@/components/LiveEndpointProber';
 
@@ -8,6 +10,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function SystemHealthPage() {
   const health = buildPublicHealthReport();
+  const stackCtx = await resolveServerStackContext();
+  const scopedStats =
+    stackCtx.effectiveStackIds.length > 0
+      ? getPlatformStats(stackCtx.effectiveStackIds)
+      : null;
   const isHealthy = health.status === 'operational';
 
   return (
@@ -67,6 +74,11 @@ export default async function SystemHealthPage() {
           </div>
           <div className="mt-2 text-[12.5px]" style={{ color: 'var(--ink-faint)' }}>
             {health.datasets.cves.toLocaleString()} CVEs indexed
+            {scopedStats && (
+              <span className="ml-1" style={{ color: 'var(--accent-blue)' }}>
+                ({scopedStats.totalCves.toLocaleString()} in My Stack)
+              </span>
+            )}
           </div>
         </div>
 

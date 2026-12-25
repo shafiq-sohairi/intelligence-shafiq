@@ -44,7 +44,10 @@ export function Navbar({
             <span className="h-2 w-2 rounded-full" style={{ background: 'var(--ok-dot)' }} />
             <span>{formatRelativeAge(lastSyncAt)}</span>
           </Link>
-          <OmniboxModal />
+          <OmniboxModal
+            savedStackIds={savedStackIds}
+            filterEnabled={filterEnabled}
+          />
           <Suspense fallback={null}>
             <TechStackManager
               initialSavedIds={savedStackIds}

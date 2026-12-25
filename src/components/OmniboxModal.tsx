@@ -8,6 +8,8 @@ import { SeverityBadge } from './Badges';
 
 interface OmniboxResponse {
   intent: { kind: string; value: string };
+  stackFilter: string[];
+  exactIdFallback: boolean;
   cves: Array<{
     id: string;
     description: string;
@@ -22,6 +24,20 @@ interface OmniboxResponse {
     packageName: string;
     summary: string;
   }>;
+  exploits: Array<{
+    repoId: number;
+    cveId: string;
+    fullName: string;
+    htmlUrl: string;
+    description: string | null;
+    stars: number;
+  }>;
+  briefings: Array<{
+    id: string;
+    sourceName: string;
+    title: string;
+    url: string;
+  }>;
   iocs: Array<{
     id: string;
     source: string;
@@ -31,12 +47,26 @@ interface OmniboxResponse {
   }>;
 }
 
-export function OmniboxModal() {
+export function OmniboxModal({
+  savedStackIds = [],
+  filterEnabled = false,
+}: {
+  savedStackIds?: string[];
+  filterEnabled?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<OmniboxResponse | null>(null);
+  const hasSavedStack = savedStackIds.length > 0;
+  const [scope, setScope] = useState<'stack' | 'all'>(
+    filterEnabled && savedStackIds.length > 0 ? 'stack' : 'all'
+  );
+
+  useEffect(() => {
+    setScope(filterEnabled && savedStackIds.length > 0 ? 'stack' : 'all');
+  }, [filterEnabled, savedStackIds]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -51,6 +81,8 @@ export function OmniboxModal() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const stackKey = savedStackIds.join(',');
+
   useEffect(() => {
     if (!open || !query.trim()) {
       setResults(null);
@@ -59,7 +91,11 @@ export function OmniboxModal() {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/v1/omnibox?q=${encodeURIComponent(query.trim())}`);
+        const stackQuery =
+          scope === 'stack' && stackKey ? `&stack=${encodeURIComponent(stackKey)}` : '&stack=all';
+        const res = await fetch(
+          `/api/v1/omnibox?q=${encodeURIComponent(query.trim())}${stackQuery}`
+        );
         if (res.ok) {
           setResults((await res.json()) as OmniboxResponse);
         }
@@ -68,7 +104,7 @@ export function OmniboxModal() {
       }
     }, 140);
     return () => clearTimeout(timer);
-  }, [query, open]);
+  }, [query, open, scope, stackKey]);
 
   function navigateTo(href: string) {
     setOpen(false);
@@ -87,6 +123,14 @@ export function OmniboxModal() {
       navigateTo(`/cves?q=${encodeURIComponent(trimmed)}`);
     }
   }
+
+  const totalMatches = results
+    ? results.cves.length +
+      results.advisories.length +
+      (results.exploits?.length ?? 0) +
+      (results.briefings?.length ?? 0) +
+      results.iocs.length
+    : 0;
 
   return (
     <>
@@ -141,9 +185,55 @@ export function OmniboxModal() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Jump to CVE-2025-..., GHSA-..., SHA256 hash, IP, or keyword…"
+                  placeholder={
+                    scope === 'stack' && hasSavedStack
+                      ? `Search within My Stack (${savedStackIds.length}) — CVE, GHSA, PoC, hash, keyword…`
+                      : 'Jump to CVE-2026-..., GHSA-..., SHA256 hash, IP, or keyword…'
+                  }
                   className="flex-1 bg-transparent text-sm focus:outline-none"
                 />
+
+                {hasSavedStack && (
+                  <div
+                    className="inline-flex items-center rounded-[5px] border p-0.5 text-[11px]"
+                    style={{
+                      borderColor: 'var(--border-hairline)',
+                      background: 'var(--bg-subtle)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setScope('stack')}
+                      className="cursor-pointer rounded-[4px] px-2 py-0.5 font-medium transition"
+                      style={
+                        scope === 'stack'
+                          ? {
+                              background: 'var(--accent-blue-bg)',
+                              color: 'var(--accent-blue)',
+                            }
+                          : { color: 'var(--ink-muted)' }
+                      }
+                    >
+                      My Stack ({savedStackIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScope('all')}
+                      className="cursor-pointer rounded-[4px] px-2 py-0.5 font-medium transition"
+                      style={
+                        scope === 'all'
+                          ? {
+                              background: 'var(--bg-surface-elevated)',
+                              color: 'var(--ink-primary)',
+                            }
+                          : { color: 'var(--ink-muted)' }
+                      }
+                    >
+                      All Stacks
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -156,7 +246,9 @@ export function OmniboxModal() {
               <div className="max-h-[60vh] overflow-y-auto p-3 text-xs">
                 {!query.trim() && (
                   <p className="px-2 py-5 text-center" style={{ color: 'var(--ink-muted)' }}>
-                    Search across NVD CVEs, CISA KEV, GitHub package advisories, and abuse.ch indicators.
+                    {scope === 'stack' && hasSavedStack
+                      ? `Searching CVEs, Advisories, PoCs, Bulletins, and IOCs scoped to My Stack (${savedStackIds.length}).`
+                      : 'Search across NVD CVEs, CISA KEV, GitHub package advisories, PoCs, bulletins, and abuse.ch IOCs.'}
                   </p>
                 )}
 
@@ -168,6 +260,19 @@ export function OmniboxModal() {
 
                 {!loading && results && (
                   <div className="space-y-4">
+                    {results.exactIdFallback && (
+                      <div
+                        className="rounded-md border px-3 py-1.5 text-[11.5px]"
+                        style={{
+                          borderColor: 'var(--border-hairline)',
+                          background: 'var(--bg-subtle)',
+                          color: 'var(--ink-muted)',
+                        }}
+                      >
+                        Showing exact identifier match outside your active My Stack filter.
+                      </div>
+                    )}
+
                     {results.cves.length > 0 && (
                       <div>
                         <div
@@ -186,7 +291,12 @@ export function OmniboxModal() {
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-mono-code font-semibold">{c.id}</span>
+                                  <span
+                                    className="font-mono-code font-semibold"
+                                    style={{ color: 'var(--accent-blue)' }}
+                                  >
+                                    {c.id}
+                                  </span>
                                   {c.inKev && (
                                     <span
                                       className="font-mono-code text-[10px] font-semibold"
@@ -233,7 +343,12 @@ export function OmniboxModal() {
                               className="w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition hover:bg-[var(--bg-subtle)]"
                             >
                               <div className="flex items-center gap-2">
-                                <span className="font-mono-code font-semibold">{a.ghsaId}</span>
+                                <span
+                                  className="font-mono-code font-semibold"
+                                  style={{ color: 'var(--accent-blue)' }}
+                                >
+                                  {a.ghsaId}
+                                </span>
                                 <span
                                   className="font-mono-code text-[11px]"
                                   style={{ color: 'var(--ink-muted)' }}
@@ -248,6 +363,93 @@ export function OmniboxModal() {
                                 {a.summary}
                               </p>
                             </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(results.exploits?.length ?? 0) > 0 && (
+                      <div>
+                        <div
+                          className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider"
+                          style={{ color: 'var(--ink-muted)' }}
+                        >
+                          Public PoCs
+                        </div>
+                        <div className="space-y-0.5">
+                          {results.exploits.map((exp) => (
+                            <button
+                              key={exp.repoId}
+                              type="button"
+                              onClick={() => navigateTo(`/cve/${exp.cveId}`)}
+                              className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-[var(--bg-subtle)]"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className="font-mono-code font-semibold"
+                                    style={{ color: 'var(--accent-blue)' }}
+                                  >
+                                    {exp.cveId}
+                                  </span>
+                                  <span
+                                    className="truncate font-mono-code text-[11px]"
+                                    style={{ color: 'var(--ink-muted)' }}
+                                  >
+                                    {exp.fullName}
+                                  </span>
+                                </div>
+                                {exp.description && (
+                                  <p
+                                    className="mt-0.5 line-clamp-1"
+                                    style={{ color: 'var(--ink-secondary)' }}
+                                  >
+                                    {exp.description}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="shrink-0 font-mono-code text-[11px]">
+                                ★ {exp.stars}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(results.briefings?.length ?? 0) > 0 && (
+                      <div>
+                        <div
+                          className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider"
+                          style={{ color: 'var(--ink-muted)' }}
+                        >
+                          Vendor Bulletins
+                        </div>
+                        <div className="space-y-0.5">
+                          {results.briefings.map((b) => (
+                            <a
+                              key={b.id}
+                              href={b.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => setOpen(false)}
+                              className="block rounded-lg px-2.5 py-2 text-left transition hover:bg-[var(--bg-subtle)]"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className="font-semibold"
+                                  style={{ color: 'var(--ink-muted)' }}
+                                >
+                                  {b.sourceName}
+                                </span>
+                              </div>
+                              <p
+                                className="mt-0.5 line-clamp-1 font-medium"
+                                style={{ color: 'var(--ink-primary)' }}
+                              >
+                                {b.title}
+                              </p>
+                            </a>
                           ))}
                         </div>
                       </div>
@@ -280,13 +482,24 @@ export function OmniboxModal() {
                       </div>
                     )}
 
-                    {results.cves.length === 0 &&
-                      results.advisories.length === 0 &&
-                      results.iocs.length === 0 && (
-                        <p className="px-2 py-5 text-center" style={{ color: 'var(--ink-muted)' }}>
-                          No exact matches for &ldquo;{query}&rdquo;. Press Enter for full-text CVE search.
+                    {totalMatches === 0 && (
+                      <div className="px-2 py-5 text-center" style={{ color: 'var(--ink-muted)' }}>
+                        <p>
+                          No matches for &ldquo;{query}&rdquo;
+                          {scope === 'stack' && hasSavedStack ? ' within My Stack.' : '.'}
                         </p>
-                      )}
+                        {scope === 'stack' && hasSavedStack && (
+                          <button
+                            type="button"
+                            onClick={() => setScope('all')}
+                            className="mt-2 cursor-pointer font-medium underline underline-offset-2"
+                            style={{ color: 'var(--accent-blue)' }}
+                          >
+                            Search across All Stacks instead
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

@@ -4,6 +4,7 @@ import {
   getCveDossier,
   getPlatformStats,
   getPriorityWatchlist,
+  quickOmniboxSearch,
   searchAdvisories,
   searchBriefings,
   searchCves,
@@ -104,8 +105,9 @@ describe('SQLite FTS5 Storage & Personalized Tech Stack Filtering', () => {
       {
         source: 'urlhaus',
         iocType: 'url',
-        iocValue: 'https://malicious-c2.example.net/loader.bin',
+        iocValue: 'https://malicious-c2.example.net/loader.exe',
         malwareFamily: 'LummaStealer',
+        tags: ['exe', 'win32'],
         firstSeenAt: '2026-12-24T00:00:00.000Z',
       },
     ]);
@@ -152,16 +154,35 @@ describe('SQLite FTS5 Storage & Personalized Tech Stack Filtering', () => {
     expect(dossier?.exploits).toHaveLength(1);
     expect(dossier?.briefings).toHaveLength(1);
 
-    // 6. Verify IOC defanging & search
+    // 6. Verify IOC defanging, stack tagging & global stack search
     const iocs = searchIocs({ q: 'LummaStealer' }, db);
     expect(iocs.total).toBe(1);
-    expect(iocs.items[0].iocDefanged).toBe('hxxps://malicious-c2[.]example[.]net/loader[.]bin');
+    expect(iocs.items[0].iocDefanged).toBe('hxxps://malicious-c2[.]example[.]net/loader[.]exe');
+    expect(iocs.items[0].stackTags).toContain('windows');
+    expect(searchIocs({ stackIds: ['windows'] }, db).total).toBe(1);
+    expect(searchIocs({ stackIds: ['nextjs'] }, db).total).toBe(0);
 
-    // 7. Verify Watchlist & Stats
+    // 7. Verify Watchlist, Scoped Stats (including briefings & IOCs) & Stack-scoped Omnibox
     const watchlist = getPriorityWatchlist(['fortinet'], 5, db);
     expect(watchlist[0].id).toBe('CVE-2025-11111');
     const stats = getPlatformStats(['nextjs'], db);
     expect(stats.totalCves).toBe(1);
+    expect(stats.advisoriesCount).toBe(1);
+    expect(stats.exploitsCount).toBe(1);
+    expect(stats.briefingsCount).toBe(1);
+    expect(stats.iocsCount).toBe(0);
+    expect(getPlatformStats(['fortinet'], db).briefingsCount).toBe(0);
+
+    const scopedOmni = quickOmniboxSearch('middleware', ['nextjs'], db);
+    expect(scopedOmni.cves).toHaveLength(1);
+    expect(scopedOmni.advisories).toHaveLength(1);
+    expect(scopedOmni.exploits).toHaveLength(1);
+    expect(scopedOmni.briefings).toHaveLength(1);
+    expect(quickOmniboxSearch('SSL-VPN', ['nextjs'], db).cves).toHaveLength(0);
+
+    const exactFallbackOmni = quickOmniboxSearch('CVE-2025-11111', ['nextjs'], db);
+    expect(exactFallbackOmni.exactIdFallback).toBe(true);
+    expect(exactFallbackOmni.cves[0].id).toBe('CVE-2025-11111');
 
     // 8. Verify PoCs & GHSA referencing brand-new CVEs not yet in NVD auto-create valid CVE dossiers (never 404)
     upsertExploitsBatch(db, [

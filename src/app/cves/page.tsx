@@ -78,7 +78,14 @@ export default async function CvesExplorerPage({
           CVE Vulnerabilities
         </h1>
         <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
-          {total.toLocaleString()} matching records across NIST NVD, CISA KEV, FIRST EPSS, and GitHub PoCs.
+          {total.toLocaleString()} matching records across NIST NVD, CISA KEV, FIRST EPSS, and GitHub PoCs
+          {activeStacks.length > 0 ? (
+            <span className="ml-2 font-mono-code text-xs" style={{ color: 'var(--accent-blue)' }}>
+              · Scoped to My Stack ({activeStacks.length})
+            </span>
+          ) : (
+            '.'
+          )}
         </p>
       </div>
 

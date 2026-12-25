@@ -564,3 +564,53 @@ export function matchTechStacks(input: StackMatchInput): string[] {
 
   return Array.from(matched);
 }
+
+export interface IocStackMatchInput {
+  iocValue?: string | null;
+  threatType?: string | null;
+  malwareFamily?: string | null;
+  tags?: string[];
+  referenceUrl?: string | null;
+}
+
+const IOC_TAG_STACK_MAP: Array<{ pattern: RegExp; stackId: string }> = [
+  { pattern: /\b(elf|mirai|gafgyt|kinsing|mozi|linux|bashlite)\b/i, stackId: 'linux-kernel' },
+  { pattern: /\b(macho|macos|osx|amos|poseidon|banshee|xcsset)\b/i, stackId: 'macos' },
+  {
+    pattern:
+      /\b(exe|dll|msi|ps1|powershell|win32|win64|cobaltstrike|lumma|redline|vidar|agenttesla|qakbot|emotet|asyncrat|remcos|pikabot|icedid)\b/i,
+    stackId: 'windows',
+  },
+  { pattern: /(wp-content|wp-includes|xmlrpc\.php|\bwordpress\b)/i, stackId: 'wordpress' },
+  { pattern: /(phpmyadmin|\.php\b|\blaravel\b)/i, stackId: 'php' },
+  { pattern: /\b(docker|containerd)\b/i, stackId: 'docker' },
+  { pattern: /\b(kubernetes|kubelet|k8s)\b/i, stackId: 'kubernetes' },
+  { pattern: /\b(redis)\b/i, stackId: 'redis' },
+  { pattern: /\b(fortinet|fortios|fortigate)\b/i, stackId: 'fortinet' },
+  { pattern: /\b(ivanti)\b/i, stackId: 'ivanti' },
+  { pattern: /\b(pan-os|globalprotect|paloalto)\b/i, stackId: 'paloalto' },
+  { pattern: /\b(cisco)\b/i, stackId: 'cisco' },
+  { pattern: /\b(vmware|esxi|vcenter)\b/i, stackId: 'vmware' },
+];
+
+/**
+ * Matches an Indicator of Compromise (IOC) against the canonical Tech Stack catalog
+ * using malware family, threat type, abuse.ch tags, and URL/payload patterns.
+ */
+export function matchIocTechStacks(input: IocStackMatchInput): string[] {
+  const combined = [
+    input.iocValue ?? '',
+    input.threatType ?? '',
+    input.malwareFamily ?? '',
+    ...(input.tags ?? []),
+    input.referenceUrl ?? '',
+  ].join(' ');
+
+  const matched = new Set<string>(matchTechStacks({ description: combined }));
+  for (const rule of IOC_TAG_STACK_MAP) {
+    if (rule.pattern.test(combined)) {
+      matched.add(rule.stackId);
+    }
+  }
+  return Array.from(matched);
+}

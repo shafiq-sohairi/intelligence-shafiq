@@ -1,13 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { searchCves } from '@/db/queries';
 import { buildRssXml } from '@/lib/rss';
-import { parseStackSelection } from '@/lib/tech-stacks';
+import { resolveServerStackContext } from '@/lib/stack-server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
-  const stackIds = parseStackSelection(req.nextUrl.searchParams.get('stack'));
+  const rawStackParam = req.nextUrl.searchParams.get('stack') ?? undefined;
+  const stackCtx = await resolveServerStackContext(rawStackParam);
+  const stackIds = stackCtx.effectiveStackIds;
+
   const { items } = searchCves({
     kevOnly: true,
     stackIds,
@@ -31,10 +34,13 @@ export async function GET(req: NextRequest) {
     })),
   });
 
+  const isCookieScoped = rawStackParam === undefined && stackIds.length > 0;
   return new NextResponse(xml, {
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      'Cache-Control': isCookieScoped
+        ? 'private, no-cache'
+        : 'public, s-maxage=300, stale-while-revalidate=600',
     },
   });
 }

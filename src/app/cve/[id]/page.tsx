@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { resolveOrFetchCveDossier } from '@/lib/resolve-cve';
+import { resolveServerStackContext } from '@/lib/stack-server';
 import {
   EpssBadge,
   formatShortDate,
@@ -21,12 +22,17 @@ export default async function CveDossierPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const dossier = await resolveOrFetchCveDossier(id);
+  const [dossier, stackCtx] = await Promise.all([
+    resolveOrFetchCveDossier(id),
+    resolveServerStackContext(),
+  ]);
   if (!dossier) {
     notFound();
   }
 
   const { cve, advisories, exploits, briefings } = dossier;
+  const activeSet = new Set(stackCtx.effectiveStackIds);
+  const matchingActiveStacks = cve.stackTags.filter((s) => activeSet.has(s));
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
 
   const markdownSummary = [
@@ -81,6 +87,18 @@ export default async function CveDossierPage({
           <SeverityBadge severity={cve.cvssSeverity} score={cve.cvssScore} />
           {cve.inKev && <KevBadge ransomware={cve.kevRansomwareUse} />}
           <PocBadge count={exploits.length} />
+          {matchingActiveStacks.length > 0 && (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 font-mono-code text-[11.5px] font-medium"
+              style={{
+                background: 'var(--accent-blue-bg)',
+                borderColor: 'var(--accent-blue-border)',
+                color: 'var(--accent-blue)',
+              }}
+            >
+              ● Matches My Stack ({matchingActiveStacks.length})
+            </span>
+          )}
         </div>
 
         <p
@@ -166,7 +184,7 @@ export default async function CveDossierPage({
               <StackTagChip
                 key={stackId}
                 stackId={stackId}
-                highlighted
+                highlighted={activeSet.size === 0 || activeSet.has(stackId)}
                 href={`/cves?stack=${stackId}`}
               />
             ))}

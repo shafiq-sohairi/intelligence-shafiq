@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Check, SlidersHorizontal, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Check, Plus, SlidersHorizontal, X } from 'lucide-react';
 import {
   STACK_CATEGORIES,
   STACK_COOKIE_NAME,
@@ -14,9 +14,44 @@ import {
 
 const STACK_MODE_COOKIE = 'ti_stack_mode';
 
+const COMPACT_PRESET_LABELS: Record<string, string> = {
+  'modern-web': 'Modern Web',
+  'cloud-k8s': 'Cloud & Linux',
+  'python-ai': 'Python & Data',
+  'perimeter-soc': 'Perimeter & SOC',
+  'mac-selfhosted': 'macOS & Homelab',
+};
+
 function writeCookie(name: string, value: string, days = 365) {
   const maxAge = days * 24 * 60 * 60;
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+}
+
+function stripStackParamBeforeRefresh() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('stack')) {
+    url.searchParams.delete('stack');
+    const clean = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(null, '', clean);
+  }
+}
+
+export function applyGlobalStackState(
+  router: ReturnType<typeof useRouter>,
+  nextIds: string[],
+  enableFilter: boolean
+) {
+  const serialized = nextIds.join(',');
+  writeCookie(STACK_COOKIE_NAME, serialized);
+  writeCookie(STACK_MODE_COOKIE, enableFilter && nextIds.length > 0 ? 'active' : 'global');
+  try {
+    localStorage.setItem(STACK_COOKIE_NAME, serialized);
+  } catch {
+    // ignore storage errors
+  }
+  stripStackParamBeforeRefresh();
+  router.refresh();
 }
 
 export interface TechStackPickerProps {
@@ -31,8 +66,6 @@ export function TechStackManager({
   stackCounts,
 }: TechStackPickerProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>(initialSavedIds);
@@ -56,33 +89,14 @@ export function TechStackManager({
     );
   }
 
-  function persistAndRefresh(nextIds: string[], enableFilter: boolean) {
-    const serialized = nextIds.join(',');
-    writeCookie(STACK_COOKIE_NAME, serialized);
-    writeCookie(STACK_MODE_COOKIE, enableFilter && nextIds.length > 0 ? 'active' : 'global');
-    try {
-      localStorage.setItem(STACK_COOKIE_NAME, serialized);
-    } catch {
-      // ignore
-    }
-
-    const params = new URLSearchParams(searchParams.toString());
-    if (params.has('stack')) {
-      params.delete('stack');
-      const qs = params.toString();
-      router.push(qs ? `${pathname}?${qs}` : pathname);
-    }
-    router.refresh();
-  }
-
   function handleSaveModal() {
-    persistAndRefresh(selected, selected.length > 0);
+    applyGlobalStackState(router, selected, selected.length > 0);
     setOpen(false);
   }
 
   function handleClearAll() {
     setSelected([]);
-    persistAndRefresh([], false);
+    applyGlobalStackState(router, [], false);
     setOpen(false);
   }
 
@@ -110,7 +124,7 @@ export function TechStackManager({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Configure your technology stack"
+            aria-label="Configure your global technology stack"
             className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
             onClick={(e) => {
               if (e.target === e.currentTarget) setOpen(false);
@@ -131,10 +145,10 @@ export function TechStackManager({
               >
                 <div>
                   <h2 className="text-base font-semibold tracking-tight">
-                    Your Technology Stack
+                    Global Technology Stack Filter
                   </h2>
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                    Select the platforms, frameworks, and appliances you run to filter CVEs, advisories, PoCs, and RSS feeds automatically.
+                    Applies globally across Overview, CVEs, Advisories, PoCs, IOCs, Bulletins, Search (⌘K), and RSS feeds.
                   </p>
                 </div>
                 <button
@@ -218,8 +232,8 @@ export function TechStackManager({
                               style={
                                 isChecked
                                   ? {
-                                      borderColor: 'var(--ink-primary)',
-                                      background: 'var(--bg-subtle)',
+                                      borderColor: 'var(--accent-blue)',
+                                      background: 'var(--accent-blue-bg)',
                                     }
                                   : {
                                       borderColor: 'var(--border-hairline)',
@@ -257,9 +271,9 @@ export function TechStackManager({
                                 style={
                                   isChecked
                                     ? {
-                                        background: 'var(--ink-primary)',
-                                        borderColor: 'var(--ink-primary)',
-                                        color: 'var(--bg-surface)',
+                                        background: 'var(--accent-blue)',
+                                        borderColor: 'var(--accent-blue)',
+                                        color: '#0b0d12',
                                       }
                                     : {
                                         borderColor: 'var(--border-strong)',
@@ -294,7 +308,7 @@ export function TechStackManager({
                       onClick={handleClearAll}
                       className="ml-3 cursor-pointer underline underline-offset-2 hover:text-[var(--ink-primary)]"
                     >
-                      Reset
+                      Reset to All Stacks
                     </button>
                   )}
                 </div>
@@ -311,7 +325,7 @@ export function TechStackManager({
                     onClick={handleSaveModal}
                     className="ui-btn ui-btn-solid"
                   >
-                    Apply Stack ({selected.length})
+                    Apply Globally ({selected.length})
                   </button>
                 </div>
               </div>
@@ -323,6 +337,10 @@ export function TechStackManager({
   );
 }
 
+/**
+ * Persistent Global Stack Filter Bar shown inside <header> across EVERY route
+ * (Overview, CVEs, Advisories, PoCs, IOCs, Bulletins, CVE Dossiers, API & RSS, Health).
+ */
 export function StackContextBanner({
   savedIds,
   filterEnabled,
@@ -332,27 +350,30 @@ export function StackContextBanner({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [notice, setNotice] = useState<string | null>(null);
-
-  if (pathname.startsWith('/iocs') || pathname.startsWith('/cve/') || savedIds.length === 0) {
-    return null;
-  }
 
   function openModal() {
     window.dispatchEvent(new CustomEvent('ti:open-stack-picker'));
   }
 
+  function applyPreset(stackIds: string[]) {
+    applyGlobalStackState(router, stackIds, stackIds.length > 0);
+  }
+
+  function removeSingleTag(idToRemove: string) {
+    const next = savedIds.filter((id) => id !== idToRemove);
+    applyGlobalStackState(router, next, next.length > 0 && filterEnabled);
+  }
+
   function toggleFilterMode() {
     const nextEnabled = !filterEnabled;
     writeCookie(STACK_MODE_COOKIE, nextEnabled ? 'active' : 'global');
-    const params = new URLSearchParams(searchParams.toString());
-    if (params.has('stack')) {
-      params.delete('stack');
-      const qs = params.toString();
-      router.push(qs ? `${pathname}?${qs}` : pathname);
-    }
+    stripStackParamBeforeRefresh();
     router.refresh();
+  }
+
+  function resetAllStacks() {
+    applyGlobalStackState(router, [], false);
   }
 
   async function copyLink(kind: 'share' | 'rss') {
@@ -367,7 +388,7 @@ export function StackContextBanner({
       setNotice(kind === 'share' ? 'Copied permalink' : 'Copied RSS URL');
       setTimeout(() => setNotice(null), 1800);
     } catch {
-      // ignore
+      // ignore clipboard errors
     }
   }
 
@@ -379,44 +400,165 @@ export function StackContextBanner({
         background: 'var(--bg-subtle)',
       }}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium" style={{ color: 'var(--ink-secondary)' }}>
-            {filterEnabled ? 'Stack filter:' : 'Stack filter (paused):'}
-          </span>
-          {savedIds.slice(0, 7).map((id) => (
-            <span
-              key={id}
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-hairline)',
-                color: filterEnabled ? 'var(--ink-primary)' : 'var(--ink-muted)',
-              }}
-              className="rounded-[5px] border px-1.5 py-0.5 text-[11px] font-medium"
-            >
-              {TECH_STACK_BY_ID.get(id)?.label ?? id}
-            </span>
-          ))}
-          {savedIds.length > 7 && (
-            <span style={{ color: 'var(--ink-muted)' }}>+{savedIds.length - 7} more</span>
-          )}
-        </div>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 overflow-x-auto px-4 py-1.5 whitespace-nowrap sm:px-6">
+        {savedIds.length === 0 ? (
+          <>
+            <div className="flex items-center gap-1.5">
+              <span
+                className="mr-1 text-[11.5px] font-medium"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                Global Stack:
+              </span>
+              <button
+                type="button"
+                onClick={() => applyPreset([])}
+                className="ui-pill ui-pill-active !py-0.5 !text-[11.5px]"
+              >
+                All Stacks
+              </button>
+              {STACK_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  title={`${preset.label}: ${preset.description}`}
+                  onClick={() => applyPreset(preset.stackIds)}
+                  className="ui-pill !py-0.5 !text-[11.5px]"
+                >
+                  {COMPACT_PRESET_LABELS[preset.id] ?? preset.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={openModal}
+                className="ui-pill !py-0.5 !text-[11.5px]"
+                style={{ borderStyle: 'dashed' }}
+              >
+                <Plus className="h-3 w-3" />
+                <span>Customize (42)</span>
+              </button>
+            </div>
 
-        <div className="flex items-center gap-3 font-medium" style={{ color: 'var(--ink-secondary)' }}>
-          {notice && <span className="font-mono-code text-[11px]">{notice}</span>}
-          <button type="button" onClick={openModal} className="cursor-pointer hover:underline">
-            Edit
-          </button>
-          <button type="button" onClick={toggleFilterMode} className="cursor-pointer hover:underline">
-            {filterEnabled ? 'Show all' : 'Resume'}
-          </button>
-          <button type="button" onClick={() => copyLink('share')} className="cursor-pointer hover:underline">
-            Share URL
-          </button>
-          <button type="button" onClick={() => copyLink('rss')} className="cursor-pointer hover:underline">
-            Stack RSS
-          </button>
-        </div>
+            <span
+              className="hidden font-mono-code text-[11px] lg:inline"
+              style={{ color: 'var(--ink-faint)' }}
+            >
+              Applies across all tabs &amp; ⌘K search
+            </span>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5">
+              <span
+                className="inline-flex items-center gap-1.5 font-medium"
+                style={{ color: filterEnabled ? 'var(--ink-primary)' : 'var(--ink-muted)' }}
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    background: filterEnabled ? 'var(--accent-blue)' : 'var(--ink-faint)',
+                  }}
+                />
+                {filterEnabled
+                  ? `Global Stack (${savedIds.length}):`
+                  : `Global Stack (Paused — All Stacks):`}
+              </span>
+
+              {savedIds.slice(0, 7).map((id) => (
+                <span
+                  key={id}
+                  style={
+                    filterEnabled
+                      ? {
+                          background: 'var(--accent-blue-bg)',
+                          borderColor: 'var(--accent-blue-border)',
+                          color: 'var(--accent-blue)',
+                        }
+                      : {
+                          background: 'var(--bg-surface)',
+                          borderColor: 'var(--border-hairline)',
+                          color: 'var(--ink-muted)',
+                        }
+                  }
+                  className="inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[11px] font-medium"
+                >
+                  <span>{TECH_STACK_BY_ID.get(id)?.label ?? id}</span>
+                  <button
+                    type="button"
+                    title={`Remove ${TECH_STACK_BY_ID.get(id)?.label ?? id}`}
+                    onClick={() => removeSingleTag(id)}
+                    className="cursor-pointer opacity-70 hover:opacity-100"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </span>
+              ))}
+
+              {savedIds.length > 7 && (
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className="cursor-pointer font-mono-code text-[11px] hover:underline"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  +{savedIds.length - 7} more
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={openModal}
+                className="ml-0.5 cursor-pointer rounded-[4px] px-1.5 py-0.5 text-[11px] font-medium hover:underline"
+                style={{ color: 'var(--ink-secondary)' }}
+              >
+                + Edit
+              </button>
+            </div>
+
+            <div
+              className="flex shrink-0 items-center gap-3 font-medium"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
+              {notice && (
+                <span
+                  className="font-mono-code text-[11px]"
+                  style={{ color: 'var(--ok-ink)' }}
+                >
+                  {notice}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={toggleFilterMode}
+                className="cursor-pointer hover:underline"
+                style={{ color: filterEnabled ? 'var(--ink-secondary)' : 'var(--accent-blue)' }}
+              >
+                {filterEnabled ? 'Pause (All Stacks)' : `Resume (${savedIds.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={resetAllStacks}
+                className="cursor-pointer hover:underline"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => copyLink('share')}
+                className="cursor-pointer hover:underline"
+              >
+                Share URL
+              </button>
+              <button
+                type="button"
+                onClick={() => copyLink('rss')}
+                className="cursor-pointer hover:underline"
+              >
+                Stack RSS
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -136,8 +136,17 @@ CREATE TABLE IF NOT EXISTS iocs (
   first_seen_at TEXT NOT NULL,
   last_seen_at TEXT,
   tags_json TEXT NOT NULL DEFAULT '[]',
-  reference_url TEXT
+  reference_url TEXT,
+  stack_tags_json TEXT NOT NULL DEFAULT '[]'
 );
+
+CREATE TABLE IF NOT EXISTS ioc_stack_tags (
+  stack_id TEXT NOT NULL,
+  ioc_id TEXT NOT NULL,
+  PRIMARY KEY (stack_id, ioc_id)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_ioc_stack_tags_ioc ON ioc_stack_tags(ioc_id);
 
 CREATE INDEX IF NOT EXISTS idx_iocs_source ON iocs(source, first_seen_at DESC);
 CREATE INDEX IF NOT EXISTS idx_iocs_type ON iocs(ioc_type, first_seen_at DESC);

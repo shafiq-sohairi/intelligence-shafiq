@@ -10,26 +10,36 @@ export const dynamic = 'force-dynamic';
 export default async function ApiDocsPage() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
   const stackCtx = await resolveServerStackContext();
-  const stackParam =
-    stackCtx.savedStackIds.length > 0
-      ? `?stack=${stackCtx.savedStackIds.join(',')}`
-      : '?stack=docker,nextjs,postgresql,linux-kernel';
+  const activeStacks = stackCtx.effectiveStackIds;
+  const stackQueryPrefix =
+    activeStacks.length > 0 ? `?stack=${activeStacks.join(',')}` : '';
+  const stackQueryAmp =
+    activeStacks.length > 0 ? `&stack=${activeStacks.join(',')}` : '';
 
   const rssFeeds = [
     {
       name: 'Critical CVEs (RSS 2.0)',
-      url: `${siteUrl}/feed/critical.xml${stackParam}`,
-      desc: 'Critical severity CVEs, optionally scoped via ?stack=slug1,slug2.',
+      url: `${siteUrl}/feed/critical.xml${stackQueryPrefix}`,
+      desc:
+        activeStacks.length > 0
+          ? `Scoped to your active My Stack (${activeStacks.length} technologies).`
+          : 'Critical severity CVEs, optionally scoped via ?stack=slug1,slug2.',
     },
     {
       name: 'CISA KEV Active Exploits (RSS 2.0)',
-      url: `${siteUrl}/feed/kev.xml${stackParam}`,
-      desc: 'Known Exploited Vulnerabilities catalog updates, optionally scoped via ?stack=.',
+      url: `${siteUrl}/feed/kev.xml${stackQueryPrefix}`,
+      desc:
+        activeStacks.length > 0
+          ? `Scoped to your active My Stack (${activeStacks.length} technologies).`
+          : 'Known Exploited Vulnerabilities catalog updates, optionally scoped via ?stack=.',
     },
     {
       name: 'Public PoC Repositories (RSS 2.0)',
-      url: `${siteUrl}/feed/exploits.xml${stackParam}`,
-      desc: 'Newly discovered public GitHub proof-of-concept repositories.',
+      url: `${siteUrl}/feed/exploits.xml${stackQueryPrefix}`,
+      desc:
+        activeStacks.length > 0
+          ? `Scoped to your active My Stack (${activeStacks.length} technologies).`
+          : 'Newly discovered public GitHub proof-of-concept repositories.',
     },
   ];
 
@@ -41,7 +51,7 @@ export default async function ApiDocsPage() {
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
     },
     {
-      path: `/api/v1/cves${stackParam}&kev=1&sort=epss&pageSize=5`,
+      path: `/api/v1/cves?kev=1&sort=epss&pageSize=5${stackQueryAmp}`,
       desc: 'Paginated CVE query (q, severity, kev=1, poc=1, ransomware=1, minEpss, stack, sort, page, pageSize).',
       cacheTtlSeconds: 120,
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
@@ -53,13 +63,13 @@ export default async function ApiDocsPage() {
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
     },
     {
-      path: `/api/v1/exploits${stackParam}&sort=stars&limit=5`,
+      path: `/api/v1/exploits?sort=stars&limit=5${stackQueryAmp}`,
       desc: 'Public GitHub PoC repositories enriched with CVSS, EPSS, and KEV flags.',
       cacheTtlSeconds: 180,
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
     },
     {
-      path: '/api/v1/iocs?limit=10',
+      path: `/api/v1/iocs?limit=10${stackQueryAmp}`,
       desc: 'Defanged and raw Indicators of Compromise from ThreatFox, URLhaus, and MalwareBazaar.',
       cacheTtlSeconds: 120,
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
@@ -71,7 +81,7 @@ export default async function ApiDocsPage() {
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
     },
     {
-      path: `/api/v1/stats${stackParam}`,
+      path: `/api/v1/stats${stackQueryPrefix}`,
       desc: 'Aggregate counts and last synchronization timestamp.',
       cacheTtlSeconds: 120,
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,

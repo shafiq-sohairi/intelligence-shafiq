@@ -17,7 +17,6 @@ import {
   PocBadge,
   SeverityBadge,
 } from '@/components/Badges';
-import { StackQuickOnboarding } from '@/components/StackQuickOnboarding';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,18 +64,9 @@ export default async function HomePage({
         </form>
       </section>
 
-      {/* Unified Workbench Control Bar: Stack Filter + Inline Facet Counts */}
-      <section className="ui-card px-4 py-3.5 space-y-3">
-        <StackQuickOnboarding
-          hasSavedStack={stackCtx.savedStackIds.length > 0}
-          filterEnabled={stackCtx.filterEnabled}
-          activeIds={activeStackIds}
-        />
-
-        <div
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-3 text-[14px]"
-          style={{ borderColor: 'var(--border-hairline)' }}
-        >
+      {/* Inline Facet Counts Bar (globally scoped when My Stack is active) */}
+      <section className="ui-card flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 text-[14px]">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <InlineStat
             href="/cves"
             value={stats.totalCves.toLocaleString()}
@@ -111,7 +101,21 @@ export default async function HomePage({
             value={stats.advisoriesCount.toLocaleString()}
             label="Package Advisories"
           />
+          <InlineStat
+            href="/briefings"
+            value={stats.briefingsCount.toLocaleString()}
+            label="Bulletins"
+          />
         </div>
+
+        {activeStackIds.length > 0 && (
+          <span
+            className="font-mono-code text-xs"
+            style={{ color: 'var(--accent-blue)' }}
+          >
+            ● Scoped to My Stack ({activeStackIds.length})
+          </span>
+        )}
       </section>
 
       {/* Primary Table Above the Fold: Actively Exploited & High-Risk CVEs */}

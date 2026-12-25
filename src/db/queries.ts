@@ -72,6 +72,7 @@ export interface IocRecord {
   lastSeenAt: string | null;
   tags: string[];
   referenceUrl: string | null;
+  stackTags: string[];
 }
 
 export interface BriefingRecord {
@@ -363,9 +364,12 @@ export function searchAdvisories(
   if (stackIds.length > 0) {
     const ph = stackIds.map(() => '?').join(', ');
     where.push(
-      `EXISTS (SELECT 1 FROM advisory_stack_tags ast WHERE ast.ghsa_id = a.ghsa_id AND ast.stack_id IN (${ph}))`
+      `(
+        EXISTS (SELECT 1 FROM advisory_stack_tags ast WHERE ast.ghsa_id = a.ghsa_id AND ast.stack_id IN (${ph}))
+        OR (a.cve_id IS NOT NULL AND EXISTS (SELECT 1 FROM cve_stack_tags cst WHERE cst.cve_id = a.cve_id AND cst.stack_id IN (${ph})))
+      )`
     );
-    bindings.push(...stackIds);
+    bindings.push(...stackIds, ...stackIds);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -458,7 +462,14 @@ export function searchExploits(
 }
 
 export function searchIocs(
-  params: { q?: string; source?: string; iocType?: string; limit?: number },
+  params: {
+    q?: string;
+    source?: string;
+    iocType?: string;
+    stackIds?: string[];
+    includeUntagged?: boolean;
+    limit?: number;
+  },
   dbOverride?: TiDatabase
 ): { items: IocRecord[]; total: number } {
   const db = dbOverride ?? getDb();
@@ -485,6 +496,21 @@ export function searchIocs(
     bindings.push(params.iocType.trim());
   }
 
+  const stackIds = (params.stackIds ?? []).filter(Boolean);
+  if (stackIds.length > 0) {
+    const ph = stackIds.map(() => '?').join(', ');
+    if (params.includeUntagged) {
+      where.push(
+        `(EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${ph})) OR i.stack_tags_json = '[]')`
+      );
+    } else {
+      where.push(
+        `EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${ph}))`
+      );
+    }
+    bindings.push(...stackIds);
+  }
+
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const total = (
     db.prepare(`SELECT COUNT(*) as cnt FROM iocs i ${whereSql}`).get(...bindings) as { cnt: number }
@@ -509,6 +535,7 @@ export function searchIocs(
       lastSeenAt: r.last_seen_at ? String(r.last_seen_at) : null,
       tags: safeJsonArray<string>(r.tags_json as string),
       referenceUrl: r.reference_url ? String(r.reference_url) : null,
+      stackTags: safeJsonArray<string>(r.stack_tags_json as string),
     })),
   };
 }
@@ -620,15 +647,41 @@ export function getPlatformStats(
               WHERE EXISTS (SELECT 1 FROM advisory_stack_tags ast WHERE ast.ghsa_id = a.ghsa_id AND ast.stack_id IN (${stacks
                 .map(() => '?')
                 .join(', ')}))
+                 OR (a.cve_id IS NOT NULL AND EXISTS (SELECT 1 FROM cve_stack_tags cst WHERE cst.cve_id = a.cve_id AND cst.stack_id IN (${stacks
+                   .map(() => '?')
+                   .join(', ')})))
             `)
-            .get(...stacks) as { cnt: number }
+            .get(...stacks, ...stacks) as { cnt: number }
         ).cnt
       : (db.prepare(`SELECT COUNT(*) as cnt FROM advisories`).get() as { cnt: number }).cnt;
 
-  const iocsCount = (db.prepare(`SELECT COUNT(*) as cnt FROM iocs`).get() as { cnt: number }).cnt;
-  const briefingsCount = (
-    db.prepare(`SELECT COUNT(*) as cnt FROM briefings`).get() as { cnt: number }
-  ).cnt;
+  const iocsCount =
+    stacks.length > 0
+      ? (
+          db
+            .prepare(`
+              SELECT COUNT(*) as cnt FROM iocs i
+              WHERE EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${stacks
+                .map(() => '?')
+                .join(', ')}))
+            `)
+            .get(...stacks) as { cnt: number }
+        ).cnt
+      : (db.prepare(`SELECT COUNT(*) as cnt FROM iocs`).get() as { cnt: number }).cnt;
+
+  const briefingsCount =
+    stacks.length > 0
+      ? (
+          db
+            .prepare(`
+              SELECT COUNT(*) as cnt FROM briefings b
+              WHERE EXISTS (SELECT 1 FROM briefing_stack_tags bst WHERE bst.briefing_id = b.id AND bst.stack_id IN (${stacks
+                .map(() => '?')
+                .join(', ')}))
+            `)
+            .get(...stacks) as { cnt: number }
+        ).cnt
+      : (db.prepare(`SELECT COUNT(*) as cnt FROM briefings`).get() as { cnt: number }).cnt;
 
   const lastSyncRow = db
     .prepare(`SELECT MAX(last_success_at) as ts FROM sync_state`)
@@ -660,18 +713,43 @@ export function getPlatformStats(
   };
 }
 
-export function quickOmniboxSearch(query: string, dbOverride?: TiDatabase) {
+export function quickOmniboxSearch(
+  query: string,
+  stackIds?: string[],
+  dbOverride?: TiDatabase
+) {
   const db = dbOverride ?? getDb();
   const intent = detectOmniboxIntent(query);
+  const stacks = (stackIds ?? []).filter(Boolean);
 
-  const cves = searchCves({ q: query, pageSize: 6 }, db).items;
-  const advisories = searchAdvisories({ q: query, pageSize: 4 }, db).items;
-  const iocs = searchIocs({ q: query, limit: 5 }, db).items;
+  let cves = searchCves({ q: query, stackIds: stacks, pageSize: 6 }, db).items;
+  let advisories = searchAdvisories({ q: query, stackIds: stacks, pageSize: 4 }, db).items;
+  const exploits = searchExploits({ q: query, stackIds: stacks, limit: 4 }, db);
+  const briefings = searchBriefings({ q: query, stackIds: stacks, limit: 4 }, db);
+  let iocs = searchIocs({ q: query, stackIds: stacks, limit: 5 }, db).items;
+
+  let exactIdFallback = false;
+  if (stacks.length > 0) {
+    if (intent.kind === 'cve' && cves.length === 0) {
+      cves = searchCves({ q: query, pageSize: 3 }, db).items;
+      if (cves.length > 0) exactIdFallback = true;
+    } else if (intent.kind === 'ghsa' && advisories.length === 0) {
+      advisories = searchAdvisories({ q: query, pageSize: 3 }, db).items;
+      if (advisories.length > 0) exactIdFallback = true;
+    } else if ((intent.kind === 'hash' || intent.kind === 'ip') && iocs.length === 0) {
+      iocs = searchIocs({ q: query, limit: 3 }, db).items;
+      if (iocs.length > 0) exactIdFallback = true;
+    }
+  }
 
   return {
     intent,
+    stackFilter: stacks,
+    exactIdFallback,
     cves,
     advisories,
+    exploits,
+    briefings,
     iocs,
   };
 }

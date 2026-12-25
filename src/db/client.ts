@@ -105,6 +105,12 @@ export function applySchema(db: TiDatabase): void {
   const schemaPath = path.resolve(process.cwd(), 'src/db/schema.sql');
   const sql = fs.readFileSync(schemaPath, 'utf8');
   db.exec(sql);
+
+  // Idempotent migration for existing databases created prior to iocs.stack_tags_json
+  const iocCols = db.prepare(`PRAGMA table_info(iocs)`).all<{ name: string }>();
+  if (iocCols.length > 0 && !iocCols.some((col) => col.name === 'stack_tags_json')) {
+    db.exec(`ALTER TABLE iocs ADD COLUMN stack_tags_json TEXT NOT NULL DEFAULT '[]';`);
+  }
 }
 
 export function createDatabase(overridePath?: string): TiDatabase {
