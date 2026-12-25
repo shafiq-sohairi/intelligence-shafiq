@@ -67,7 +67,7 @@ export default async function AdvisoriesPage({
             </option>
           ))}
         </select>
-        <button type="submit" className="ui-btn ui-btn-solid py-2.5 px-4">
+        <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
           Filter
         </button>
       </form>

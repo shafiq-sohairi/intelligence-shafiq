@@ -51,14 +51,14 @@ export default async function HomePage({
         <form action="/cves" method="GET" className="w-full lg:w-92">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-3 left-3.5 h-4 w-4"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
               style={{ color: 'var(--ink-faint)' }}
             />
             <input
               type="text"
               name="q"
               placeholder="Search CVE, vendor, product, or CWE…"
-              className="ui-input ui-input-search w-full py-2"
+              className="ui-input ui-input-search w-full"
             />
           </div>
         </form>

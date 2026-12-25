@@ -66,7 +66,7 @@ export default async function IocsPage({
             <option value="urlhaus">URLhaus</option>
             <option value="malwarebazaar">MalwareBazaar</option>
           </select>
-          <button type="submit" className="ui-btn ui-btn-solid py-2.5 px-4">
+          <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
             Lookup
           </button>
         </div>

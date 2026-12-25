@@ -5,6 +5,7 @@
   color-scheme: dark;
   /* Rich DefendFlow slate-obsidian palette — matte surfaces, zero neon fog */
   --bg-canvas: #0b0d12;
+  --bg-control: #0c0f16;
   --bg-surface: #11141c;
   --bg-surface-elevated: #161a24;
   --bg-subtle: #181c27;
@@ -16,7 +17,8 @@
   --ink-faint: #646d80;
 
   --border-hairline: #222736;
-  --border-strong: #32394e;
+  --border-control: #272e40;
+  --border-strong: #353e56;
 
   --accent-ink: #f3f5f8;
   --accent-invert-fg: #0b0d12;
@@ -24,6 +26,28 @@
   --accent-blue-strong: #7dd3fc;
   --accent-blue-bg: rgba(56, 189, 248, 0.11);
   --accent-blue-border: rgba(56, 189, 248, 0.28);
+
+  /* Cohesive built-in slate & sky button tokens (no glaring stark-white blocks) */
+  --btn-bg: #161b26;
+  --btn-border: #272f42;
+  --btn-ink: #d2d9e6;
+  --btn-bg-hover: #1d2433;
+  --btn-border-hover: #38435e;
+  --btn-ink-hover: #f3f5f8;
+
+  --btn-primary-bg: rgba(56, 189, 248, 0.14);
+  --btn-primary-border: rgba(56, 189, 248, 0.38);
+  --btn-primary-ink: #7dd3fc;
+  --btn-primary-bg-hover: rgba(56, 189, 248, 0.22);
+  --btn-primary-border-hover: rgba(56, 189, 248, 0.62);
+  --btn-primary-ink-hover: #e0f2fe;
+
+  --seg-active-bg: #1e2536;
+  --seg-active-border: #333d56;
+  --seg-active-ink: #7dd3fc;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238f98ab' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230b0d12' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
   --df-header-bg: rgba(11, 13, 18, 0.92);
 
@@ -60,6 +84,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg-canvas: #f6f8fb;
+  --bg-control: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
   --bg-subtle: #eff3f8;
@@ -71,7 +96,8 @@
   --ink-faint: #7b879c;
 
   --border-hairline: #dce3ec;
-  --border-strong: #c2cddb;
+  --border-control: #cbd5e1;
+  --border-strong: #b8c5d6;
 
   --accent-ink: #0f172a;
   --accent-invert-fg: #ffffff;
@@ -79,6 +105,27 @@
   --accent-blue-strong: #0369a1;
   --accent-blue-bg: #f0f9ff;
   --accent-blue-border: #bae6fd;
+
+  --btn-bg: #f8fafc;
+  --btn-border: #cfd8e4;
+  --btn-ink: #263244;
+  --btn-bg-hover: #eef2f7;
+  --btn-border-hover: #b2c0d2;
+  --btn-ink-hover: #0f172a;
+
+  --btn-primary-bg: #e0f2fe;
+  --btn-primary-border: #7dd3fc;
+  --btn-primary-ink: #0369a1;
+  --btn-primary-bg-hover: #bae6fd;
+  --btn-primary-border-hover: #38bdf8;
+  --btn-primary-ink-hover: #075985;
+
+  --seg-active-bg: #ffffff;
+  --seg-active-border: #cbd5e1;
+  --seg-active-ink: #0284c7;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23566378' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
   --df-header-bg: rgba(255, 255, 255, 0.94);
 
@@ -165,53 +212,61 @@ h4,
   box-shadow: var(--shadow-card);
 }
 
-/* Compact Controls */
+/* Built-in Cohesive Theme Controls (Buttons, Inputs, Safari Selects, Checkboxes) */
 .ui-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  background: var(--bg-surface-elevated);
-  color: var(--ink-secondary);
-  border: 1px solid var(--border-hairline);
+  height: 2rem;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border: 1px solid var(--btn-border);
   border-radius: 5px;
-  padding: 0.36rem 0.72rem;
-  font-size: 12.5px;
+  padding: 0 0.72rem;
+  font-family: inherit;
+  font-size: 12.75px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1;
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   cursor: pointer;
 }
 
-.ui-btn:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-strong);
-  color: var(--ink-primary);
+.ui-btn:hover:not(:disabled) {
+  background: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
+  color: var(--btn-ink-hover);
 }
 
-.ui-btn-solid {
-  background: var(--accent-ink);
-  color: var(--accent-invert-fg);
-  border-color: var(--accent-ink);
-  font-weight: 600;
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.ui-btn-solid:hover {
-  opacity: 0.9;
-  background: var(--accent-ink);
-  color: var(--accent-invert-fg);
-}
-
+/* Primary action button built from the same slate-sky material palette */
+.ui-btn-solid,
 .ui-btn-sky {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
-  border-color: var(--accent-blue-border);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-border);
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.08);
   font-weight: 600;
 }
 
-.ui-btn-sky:hover {
-  border-color: var(--accent-blue);
+.ui-btn-solid:hover:not(:disabled),
+.ui-btn-sky:hover:not(:disabled) {
+  background: var(--btn-primary-bg-hover);
+  border-color: var(--btn-primary-border-hover);
+  color: var(--btn-primary-ink-hover);
+}
+
+/* Exact height match (38px) for buttons placed inside input/select filter bars */
+.ui-btn-control {
+  height: 2.375rem;
+  padding: 0 1rem;
+  font-size: 13.5px;
 }
 
 /* Segmented / Filter Chips */
@@ -220,8 +275,8 @@ h4,
   align-items: center;
   gap: 0.35rem;
   border-radius: 5px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  background: var(--btn-bg);
   color: var(--ink-secondary);
   padding: 0.32rem 0.7rem;
   font-size: 13px;
@@ -232,26 +287,33 @@ h4,
 }
 
 .ui-pill:hover {
-  border-color: var(--border-strong);
+  background: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
   color: var(--ink-primary);
 }
 
 .ui-pill-active {
-  background: var(--accent-blue-bg);
-  color: var(--accent-blue);
-  border-color: var(--accent-blue-border);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-border);
   font-weight: 600;
 }
 
 .ui-input {
-  background: var(--bg-surface);
+  height: 2.375rem;
+  background-color: var(--bg-control);
   color: var(--ink-primary);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-control);
   border-radius: 5px;
-  padding: 0.5rem 0.8rem;
-  font-size: 14.5px;
+  padding: 0 0.8rem;
+  font-family: inherit;
+  font-size: 14px;
   line-height: 1.4;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.ui-input:hover {
+  border-color: var(--border-strong);
 }
 
 .ui-input::placeholder {
@@ -259,6 +321,55 @@ h4,
 }
 
 .ui-input:focus {
+  outline: none;
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px var(--accent-blue-bg);
+}
+
+/* Override WebKit/Safari native macOS AppKit popup chrome on <select> */
+select.ui-input {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
+  padding-right: 2.15rem;
+  cursor: pointer;
+}
+
+/* Built-in theme checkboxes (replaces raw OS checkboxes) */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background-color: var(--bg-control);
+  border: 1px solid var(--border-strong);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input[type="checkbox"]:hover {
+  border-color: var(--accent-blue);
+}
+
+input[type="checkbox"]:checked {
+  background-color: var(--accent-blue);
+  border-color: var(--accent-blue);
+  background-image: var(--checkbox-check);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+}
+
+input[type="checkbox"]:focus-visible {
   outline: none;
   border-color: var(--accent-blue);
   box-shadow: 0 0 0 2px var(--accent-blue-bg);

@@ -42,10 +42,10 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Theme switcher"
-      className="inline-flex items-center rounded-[5px] border p-0.5"
+      className="inline-flex h-8 items-center gap-0.5 rounded-[5px] border p-0.5"
       style={{
-        borderColor: 'var(--border-hairline)',
-        background: 'var(--bg-subtle)',
+        borderColor: 'var(--btn-border)',
+        background: 'var(--bg-control)',
       }}
     >
       {options.map((opt) => {
@@ -60,14 +60,16 @@ export function ThemeToggle() {
             style={
               active
                 ? {
-                    background: 'var(--accent-ink)',
-                    color: 'var(--accent-invert-fg)',
+                    background: 'var(--seg-active-bg)',
+                    borderColor: 'var(--seg-active-border)',
+                    color: 'var(--seg-active-ink)',
                   }
                 : {
+                    borderColor: 'transparent',
                     color: 'var(--ink-muted)',
                   }
             }
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-[3px] transition"
+            className="flex h-[26px] w-7 cursor-pointer items-center justify-center rounded-[4px] border transition hover:text-[var(--ink-primary)]"
           >
             {opt.icon}
           </button>

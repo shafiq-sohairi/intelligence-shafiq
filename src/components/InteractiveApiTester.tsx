@@ -146,7 +146,14 @@ export function InteractiveApiTester({
               background: 'var(--bg-subtle)',
             }}
           >
-            <span className="rounded bg-zinc-800 px-2 py-1 font-mono-code text-[11px] font-semibold text-white">
+            <span
+              className="inline-flex h-[38px] items-center rounded-[5px] border px-2.5 font-mono-code text-[11.5px] font-semibold"
+              style={{
+                background: 'var(--bg-control)',
+                borderColor: 'var(--border-control)',
+                color: 'var(--accent-blue)',
+              }}
+            >
               GET
             </span>
             <input
@@ -155,7 +162,7 @@ export function InteractiveApiTester({
               onChange={(e) => setCustomPath(e.target.value)}
               className="ui-input min-w-[240px] flex-1 font-mono-code text-xs"
             />
-            <button type="submit" disabled={loading} className="ui-btn ui-btn-solid text-xs">
+            <button type="submit" disabled={loading} className="ui-btn ui-btn-solid ui-btn-control">
               {loading ? 'Calling…' : 'Send Request'}
             </button>
           </form>

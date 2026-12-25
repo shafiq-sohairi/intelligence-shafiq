@@ -92,52 +92,42 @@ export default async function CvesExplorerPage({
       {/* Filter Card */}
       <form method="GET" action="/cves" className="ui-card space-y-3.5 p-4 text-[13.5px]">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <input
-              type="text"
-              name="q"
-              defaultValue={sp.q ?? ''}
-              placeholder="Search CVE ID, vendor, product, CWE, or keyword…"
-              className="ui-input w-full"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="text"
+            name="q"
+            defaultValue={sp.q ?? ''}
+            placeholder="Search CVE ID, vendor, product, CWE, or keyword…"
+            className="ui-input min-w-[240px] flex-1"
+          />
 
-          <div className="md:col-span-2">
-            <select name="severity" defaultValue={sp.severity ?? ''} className="ui-input w-full">
-              <option value="">All severities</option>
-              <option value="CRITICAL">Critical (≥ 9.0)</option>
-              <option value="HIGH">High (7.0–8.9)</option>
-              <option value="MEDIUM">Medium (4.0–6.9)</option>
-              <option value="LOW">Low (&lt; 4.0)</option>
-            </select>
-          </div>
+          <select name="severity" defaultValue={sp.severity ?? ''} className="ui-input">
+            <option value="">All severities</option>
+            <option value="CRITICAL">Critical (≥ 9.0)</option>
+            <option value="HIGH">High (7.0–8.9)</option>
+            <option value="MEDIUM">Medium (4.0–6.9)</option>
+            <option value="LOW">Low (&lt; 4.0)</option>
+          </select>
 
-          <div className="md:col-span-2">
-            <select name="minEpss" defaultValue={sp.minEpss ?? ''} className="ui-input w-full">
-              <option value="">Any EPSS risk</option>
-              <option value="0.1">EPSS ≥ 10%</option>
-              <option value="0.3">EPSS ≥ 30%</option>
-              <option value="0.5">EPSS ≥ 50%</option>
-              <option value="0.8">EPSS ≥ 80%</option>
-            </select>
-          </div>
+          <select name="minEpss" defaultValue={sp.minEpss ?? ''} className="ui-input">
+            <option value="">Any EPSS risk</option>
+            <option value="0.1">EPSS ≥ 10%</option>
+            <option value="0.3">EPSS ≥ 30%</option>
+            <option value="0.5">EPSS ≥ 50%</option>
+            <option value="0.8">EPSS ≥ 80%</option>
+          </select>
 
-          <div className="md:col-span-2">
-            <select name="sort" defaultValue={sort} className="ui-input w-full">
-              <option value="published">Newest published</option>
-              <option value="modified">Recently modified</option>
-              <option value="epss">Highest EPSS</option>
-              <option value="cvss">Highest CVSS</option>
-              <option value="pocs">Most PoCs</option>
-            </select>
-          </div>
+          <select name="sort" defaultValue={sort} className="ui-input">
+            <option value="published">Newest published</option>
+            <option value="modified">Recently modified</option>
+            <option value="epss">Highest EPSS</option>
+            <option value="cvss">Highest CVSS</option>
+            <option value="pocs">Most PoCs</option>
+          </select>
 
-          <div className="md:col-span-1">
-            <button type="submit" className="ui-btn ui-btn-solid h-full w-full">
-              Filter
-            </button>
-          </div>
+          <button type="submit" className="ui-btn ui-btn-solid ui-btn-control px-5">
+            Filter
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">

@@ -50,7 +50,7 @@ export default async function BriefingsPage({
           placeholder="Search title, summary, vendor, or CVE ID…"
           className="ui-input min-w-[240px] flex-1"
         />
-        <button type="submit" className="ui-btn ui-btn-solid py-2.5 px-4">
+        <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
           Search
         </button>
       </form>
