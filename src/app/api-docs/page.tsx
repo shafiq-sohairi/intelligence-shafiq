@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { resolveServerStackContext } from '@/lib/stack-server';
 import { CopyButton } from '@/components/CopyButton';
 import { InteractiveApiTester, type ApiEndpointDoc } from '@/components/InteractiveApiTester';
+import { PrivacyTrustVerifier } from '@/components/PrivacyTrustVerifier';
 import { DEFAULT_RATE_LIMIT_PER_MIN } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,12 @@ export default async function ApiDocsPage() {
   ];
 
   const endpoints: ApiEndpointDoc[] = [
+    {
+      path: '/api/v1/privacy',
+      desc: 'Live zero-PII traffic masking proof (hourly rotating 256-bit CSPRNG HMAC-SHA256), TLS 1.3 posture, and live sqlite_master table audit.',
+      cacheTtlSeconds: 0,
+      rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
+    },
     {
       path: '/api/health',
       desc: 'Transparent subsystem health, database/FTS5 latency, dataset counts, and upstream feed freshness.',
@@ -104,6 +111,9 @@ export default async function ApiDocsPage() {
           ● View Live API &amp; Feed Health
         </Link>
       </div>
+
+      {/* Verifiable Zero-Data-Retention, Traffic Masking & Encryption Trust Anchor */}
+      <PrivacyTrustVerifier />
 
       {/* Interactive Live API Tester */}
       <InteractiveApiTester siteUrl={siteUrl} endpoints={endpoints} />

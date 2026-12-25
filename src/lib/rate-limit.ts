@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { anonymizeRequestTraffic } from './privacy';
 
 export const DEFAULT_RATE_LIMIT_PER_MIN = 120;
 
@@ -9,28 +10,50 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
+function purgeExpiredBuckets(nowMs: number) {
+  for (const [k, v] of buckets) {
+    if (v.resetAt <= nowMs) {
+      buckets.delete(k);
+    }
+  }
+}
+
+export function getActiveEphemeralBucketCount(nowMs = Date.now()): number {
+  purgeExpiredBuckets(nowMs);
+  return buckets.size;
+}
+
 export function checkRateLimit(
   req: NextRequest | Request,
   limit = DEFAULT_RATE_LIMIT_PER_MIN,
   windowMs = 60_000
-): { allowed: boolean; limit: number; remaining: number; resetAt: number } {
+): {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  resetAt: number;
+  ephemeralToken: string;
+} {
   const now = Date.now();
-  if (buckets.size > 5000) {
-    for (const [k, v] of buckets) {
-      if (v.resetAt <= now) buckets.delete(k);
-    }
+  if (buckets.size > 1000) {
+    purgeExpiredBuckets(now);
   }
 
-  const ip =
-    req.headers.get('cf-connecting-ip') ??
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    'anonymous';
+  // Anonymize via IPv4 /24 or IPv6 /48 subnet masking + hourly rotating 256-bit CSPRNG HMAC-SHA256.
+  // Raw IP is never stored in memory or written to disk/database.
+  const { ephemeralToken } = anonymizeRequestTraffic(req, now);
 
-  const existing = buckets.get(ip);
+  const existing = buckets.get(ephemeralToken);
   if (!existing || existing.resetAt <= now) {
     const resetAt = now + windowMs;
-    buckets.set(ip, { count: 1, resetAt });
-    return { allowed: true, limit, remaining: limit - 1, resetAt };
+    buckets.set(ephemeralToken, { count: 1, resetAt });
+    return {
+      allowed: true,
+      limit,
+      remaining: limit - 1,
+      resetAt,
+      ephemeralToken,
+    };
   }
 
   existing.count += 1;
@@ -40,6 +63,7 @@ export function checkRateLimit(
     limit,
     remaining,
     resetAt: existing.resetAt,
+    ephemeralToken,
   };
 }
 
@@ -76,10 +100,11 @@ export function apiJson(
     'X-RateLimit-Limit': String(rl.limit),
     'X-RateLimit-Remaining': String(rl.remaining),
     'X-RateLimit-Reset': String(resetEpochSec),
+    'X-Privacy-Policy': 'zero-pii; subnet-masked-ephemeral-hmac-sha256; no-db-logging',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Expose-Headers':
-      'X-API-Version, X-Response-Time, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-Data-Last-Synced, Cache-Control',
+      'X-API-Version, X-Response-Time, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-Data-Last-Synced, X-Privacy-Policy, Cache-Control',
   };
 
   if (elapsedMs !== undefined) {

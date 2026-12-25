@@ -48,10 +48,9 @@ export const FEED_CATALOG: FeedCatalogEntry[] = [
   },
   {
     id: 'abuse_ch',
-    name: 'abuse.ch ThreatFox, URLhaus & MalwareBazaar',
-    upstream: 'abuse.ch',
+    name: 'abuse.ch (Feodo, SSLBL, ThreatFox, URLhaus) & C2 Feeds',
+    upstream: 'abuse.ch · C2IntelFeeds',
     cadence: 'Hourly',
-    optionalFeed: true,
   },
 ];
 
@@ -63,6 +62,14 @@ export const PUBLIC_API_ENDPOINTS = [
     cacheTtlSeconds: 0,
     rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
     description: 'Live subsystem latency, dataset counts, and upstream feed freshness.',
+  },
+  {
+    method: 'GET',
+    path: '/api/v1/privacy',
+    samplePath: '/api/v1/privacy',
+    cacheTtlSeconds: 0,
+    rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
+    description: 'Live zero-PII traffic anonymization proof, rotating CSPRNG salt status, TLS posture, and SQLite schema audit.',
   },
   {
     method: 'GET',
@@ -178,6 +185,8 @@ export interface PublicHealthReport {
     authentication: 'none (public open reference)';
     rateLimitPerMinute: number;
     cors: '*';
+    privacy: string;
+    transportEncryption: string;
   };
   checks: {
     database: {
@@ -388,6 +397,10 @@ export function buildPublicHealthReport(dbOverride?: TiDatabase): PublicHealthRe
       authentication: 'none (public open reference)',
       rateLimitPerMinute: DEFAULT_RATE_LIMIT_PER_MIN,
       cors: '*',
+      privacy:
+        'Zero PII or stack storage; client traffic masked (/24 IPv4, /48 IPv6) and hashed in volatile RAM via HMAC-SHA256 with hourly rotating 256-bit CSPRNG salt (60s TTL)',
+      transportEncryption:
+        'TLS 1.3 (AEAD-CHACHA20-POLY1305-SHA256 / AES-256-GCM-SHA384) + HTTP/3 QUIC + HSTS',
     },
     checks: {
       database: {

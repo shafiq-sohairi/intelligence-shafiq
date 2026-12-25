@@ -125,6 +125,9 @@ export default async function RootLayout({
               <a href="https://cybersecurity.shafiq.my" className="hover:text-[var(--accent-blue)]">
                 Cybersecurity Model
               </a>
+              <Link href="/api-docs#trust-anchor" className="hover:text-[var(--accent-blue)]">
+                Zero-PII &amp; Encryption Proof
+              </Link>
               <Link href="/api-docs" className="hover:text-[var(--accent-blue)]">
                 API &amp; RSS
               </Link>

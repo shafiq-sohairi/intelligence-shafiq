@@ -10,6 +10,7 @@ interface ProbeTarget {
 
 const PROBE_TARGETS: ProbeTarget[] = [
   { label: 'Health & Telemetry', path: '/api/health' },
+  { label: 'Zero-PII & Encryption Proof', path: '/api/v1/privacy' },
   { label: 'Platform Counters', path: '/api/v1/stats' },
   { label: 'CVE Search (KEV + EPSS)', path: '/api/v1/cves?kev=1&sort=epss&pageSize=2' },
   { label: 'CVE Dossier Lookup', path: '/api/v1/cves/CVE-2024-3094' },
@@ -78,6 +79,7 @@ export function LiveEndpointProber() {
         'x-ratelimit-remaining',
         'x-ratelimit-reset',
         'x-data-last-synced',
+        'x-privacy-policy',
         'cf-cache-status',
       ]) {
         const val = res.headers.get(key);

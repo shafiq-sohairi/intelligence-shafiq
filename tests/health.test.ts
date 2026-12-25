@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createDatabase } from '../src/db/client';
 import { finishSyncRun, startSyncRun, upsertCveBatch } from '../src/db/upsert';
 import { buildPublicHealthReport, sanitizePublicNote } from '../src/lib/health';
+import {
+  anonymizeRequestTraffic,
+  inspectDatabasePrivacySchema,
+  maskClientIpSubnet,
+} from '../src/lib/privacy';
 
 describe('Transparent Public Health Telemetry & Infra Redaction', () => {
   it('redacts filesystem paths, internal loopback addresses, and secret key names from notes', () => {
@@ -44,6 +49,41 @@ describe('Transparent Public Health Telemetry & Infra Redaction', () => {
     expect(serialized).not.toContain('launchd');
     expect(serialized).not.toContain('hekerman');
 
+    db.close();
+  });
+
+  it('masks client subnets, hashes rate-limit traffic with CSPRNG HMAC-SHA256, and verifies zero user DB tables', () => {
+    expect(maskClientIpSubnet('203.0.113.42')).toBe('203.0.113.0/24');
+    expect(maskClientIpSubnet('::ffff:198.51.100.77')).toBe('198.51.100.0/24');
+    expect(maskClientIpSubnet('2001:db8:abcd:1234:5678::1')).toBe('2001:db8:abcd::/48');
+
+    const reqA = new Request('https://intelligence.shafiq.my/api/v1/cves', {
+      headers: { 'cf-connecting-ip': '203.0.113.42' },
+    });
+    const reqB = new Request('https://intelligence.shafiq.my/api/v1/cves', {
+      headers: { 'cf-connecting-ip': '203.0.113.199' },
+    });
+    const reqOther = new Request('https://intelligence.shafiq.my/api/v1/cves', {
+      headers: { 'cf-connecting-ip': '198.51.100.10' },
+    });
+
+    const anonA = anonymizeRequestTraffic(reqA, 1_700_000_000_000);
+    const anonB = anonymizeRequestTraffic(reqB, 1_700_000_000_000);
+    const anonOther = anonymizeRequestTraffic(reqOther, 1_700_000_000_000);
+
+    expect(anonA.ephemeralToken).toMatch(/^anon_[a-f0-9]{16}$/);
+    expect(anonA.ephemeralToken).toBe(anonB.ephemeralToken); // host octet stripped before HMAC
+    expect(anonA.ephemeralToken).not.toBe(anonOther.ephemeralToken);
+    expect(anonA.ephemeralToken).not.toContain('203.0.113');
+
+    // Advancing past 60m rotates the volatile CSPRNG salt and invalidates old digests
+    const anonRotated = anonymizeRequestTraffic(reqA, 1_700_000_000_000 + 61 * 60 * 1000);
+    expect(anonRotated.ephemeralToken).not.toBe(anonA.ephemeralToken);
+
+    const db = createDatabase(':memory:');
+    const schemaAudit = inspectDatabasePrivacySchema(db);
+    expect(schemaAudit.zeroUserTablesVerified).toBe(true);
+    expect(schemaAudit.userOrTrackingTables).toHaveLength(0);
     db.close();
   });
 });
