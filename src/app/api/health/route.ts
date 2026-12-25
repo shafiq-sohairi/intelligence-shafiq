@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { buildPublicHealthReport } from '@/lib/health';
 import { apiJson } from '@/lib/rate-limit';
+import { getSiteConfig } from '@/lib/site-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
       req,
       {
         status: 'degraded',
-        service: 'intelligence.shafiq.my',
+        service: getSiteConfig().siteHost,
         timestamp: new Date().toISOString(),
         error: 'Health probe encountered a temporary database read error.',
       },

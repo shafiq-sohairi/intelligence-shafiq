@@ -8,6 +8,7 @@ import {
   DEFAULT_RATE_LIMIT_PER_MIN,
   getActiveEphemeralBucketCount,
 } from '@/lib/rate-limit';
+import { getSiteConfig } from '@/lib/site-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,10 +23,12 @@ export async function GET(req: NextRequest) {
       ? 'TLS 1.3 / HTTPS (Cloudflare Edge + Encrypted Origin Tunnel)'
       : req.nextUrl.protocol.replace(':', '').toUpperCase();
 
+  const site = getSiteConfig();
+
   return apiJson(
     req,
     {
-      trustAnchor: 'intelligence.shafiq.my Zero-Data-Retention & Cryptographic Posture',
+      trustAnchor: `${site.siteHost} Zero-Data-Retention & Cryptographic Posture`,
       timestamp: new Date().toISOString(),
       zeroDataRetention: {
         rawIpStoredInRam: false,
@@ -68,7 +71,7 @@ export async function GET(req: NextRequest) {
         userOrTrackingTablesCount: dbAudit.userOrTrackingTables.length,
         publicThreatTables: dbAudit.publicThreatTables,
       },
-      openSourceRepository: 'https://github.com/shafiq-sohairi/intelligence-shafiq',
+      openSourceRepository: site.repoUrl,
     },
     { status: 200, cacheSeconds: 0, startedAtMs }
   );

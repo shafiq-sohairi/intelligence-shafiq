@@ -1,10 +1,11 @@
 # Dependencies
 node_modules/
 
-# Next.js
+# Next.js & TypeScript Build Caches
 .next/
 out/
 next-env.d.ts
+*.tsbuildinfo
 
 # SQLite Local Data & Runner Locks
 data/*.sqlite
@@ -13,11 +14,14 @@ data/*.sqlite-wal
 data/*.lock
 logs/
 
-# Env & Local Host Hooks
+# Env, Secrets, Keys & Local Host Hooks
 .env
 .env.local
 .env.*.local
 .local-reload.sh
+*.pem
+*.key
+*credentials*.json
 
 # OS
 .DS_Store

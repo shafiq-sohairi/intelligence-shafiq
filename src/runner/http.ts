@@ -1,5 +1,8 @@
-export const TI_USER_AGENT =
-  'intelligence.shafiq.my/1.0 (+https://intelligence.shafiq.my; open-source-cti-reference)';
+import { getSiteConfig } from '../lib/site-config';
+
+export function getTiUserAgent(): string {
+  return getSiteConfig().userAgent;
+}
 
 export interface FetchRetryOptions extends RequestInit {
   timeoutMs?: number;
@@ -25,7 +28,7 @@ export async function fetchWithRetry(
         ...rest,
         signal: controller.signal,
         headers: {
-          'User-Agent': TI_USER_AGENT,
+          'User-Agent': getTiUserAgent(),
           ...headers,
         },
       });

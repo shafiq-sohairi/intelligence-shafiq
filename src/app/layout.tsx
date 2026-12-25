@@ -9,6 +9,7 @@ import Link from 'next/link';
 import './globals.css';
 import { Navbar } from '@/components/Navbar';
 import { getPlatformStats } from '@/db/queries';
+import { getSiteConfig } from '@/lib/site-config';
 import { resolveServerStackContext } from '@/lib/stack-server';
 
 const inter = Inter({
@@ -27,12 +28,25 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
 });
 
-export const metadata: Metadata = {
-  title: 'Shafiq Threat Intelligence — Open-Source CVE, Exploit & IOC Reference',
-  description:
-    'Open-source vulnerability, exploit, and indicator index maintained by Muhammad Shafiq—aggregating NIST NVD, CISA KEV, FIRST EPSS, GitHub Advisories, public PoCs, abuse.ch, and vendor bulletins.',
-  authors: [{ name: 'Muhammad Shafiq bin Mohd Sohairi', url: 'https://shafiq.my' }],
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = getSiteConfig();
+  return {
+    title: `${site.siteName} — Open-Source CVE, Exploit & IOC Reference`,
+    description:
+      'Open-source vulnerability, exploit, and indicator index aggregating NIST NVD, CISA KEV, FIRST EPSS, GitHub Advisories, public PoCs, abuse.ch, and vendor CERT bulletins.',
+    metadataBase: new URL(site.siteUrl),
+    ...(site.maintainerName
+      ? {
+          authors: [
+            {
+              name: site.maintainerName,
+              ...(site.maintainerUrl ? { url: site.maintainerUrl } : {}),
+            },
+          ],
+        }
+      : {}),
+  };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +67,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const site = getSiteConfig();
   const stackCtx = await resolveServerStackContext();
   const globalStats = getPlatformStats();
   const scopedStats =
@@ -72,6 +87,8 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col">
         <Navbar
+          wordmarkPrimary={site.wordmarkPrimary}
+          wordmarkAccent={site.wordmarkAccent}
           savedStackIds={stackCtx.savedStackIds}
           filterEnabled={stackCtx.filterEnabled}
           enabledStreams={stackCtx.enabledStreams}
@@ -106,25 +123,40 @@ export default async function RootLayout({
             <div>
               <div className="flex items-center gap-2 font-mono-code text-sm font-semibold" style={{ color: 'var(--ink-primary)' }}>
                 <span>
-                  intelligence<span style={{ color: 'var(--accent-blue)' }}>.shafiq.my</span>
+                  {site.wordmarkPrimary}
+                  {site.wordmarkAccent && (
+                    <span style={{ color: 'var(--accent-blue)' }}>{site.wordmarkAccent}</span>
+                  )}
                 </span>
               </div>
               <p className="mt-1.5 text-[13.5px]">
-                Open-source vulnerability &amp; threat index maintained by{' '}
-                <a
-                  href="https://shafiq.my"
-                  className="underline underline-offset-3 hover:opacity-80"
-                  style={{ color: 'var(--ink-secondary)' }}
-                >
-                  Muhammad Shafiq
-                </a>
+                Open-source vulnerability &amp; threat index
+                {site.maintainerName ? (
+                  <>
+                    {' '}
+                    maintained by{' '}
+                    {site.maintainerUrl ? (
+                      <a
+                        href={site.maintainerUrl}
+                        className="underline underline-offset-3 hover:opacity-80"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        {site.maintainerName}
+                      </a>
+                    ) : (
+                      <span style={{ color: 'var(--ink-secondary)' }}>{site.maintainerName}</span>
+                    )}
+                  </>
+                ) : null}
                 . Aggregating NIST NVD, CISA KEV, FIRST EPSS, GitHub Advisory DB, abuse.ch, and vendor CERT bulletins.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-5 font-mono-code text-xs uppercase tracking-wider" style={{ color: 'var(--ink-secondary)' }}>
-              <a href="https://cybersecurity.shafiq.my" className="hover:text-[var(--accent-blue)]">
-                Cybersecurity Model
-              </a>
+              {site.extraNavLabel && site.extraNavUrl && (
+                <a href={site.extraNavUrl} className="hover:text-[var(--accent-blue)]">
+                  {site.extraNavLabel}
+                </a>
+              )}
               <Link href="/api-docs#trust-anchor" className="hover:text-[var(--accent-blue)]">
                 Zero-PII &amp; Encryption Proof
               </Link>
@@ -134,14 +166,16 @@ export default async function RootLayout({
               <Link href="/status" className="hover:text-[var(--accent-blue)]">
                 API Health
               </Link>
-              <a
-                href="https://github.com/shafiq-sohairi/intelligence-shafiq"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--accent-blue)]"
-              >
-                GitHub (MIT)
-              </a>
+              {site.repoUrl && (
+                <a
+                  href={site.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[var(--accent-blue)]"
+                >
+                  GitHub (MIT)
+                </a>
+              )}
             </div>
           </div>
         </footer>

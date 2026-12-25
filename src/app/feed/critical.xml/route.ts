@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { searchCves } from '@/db/queries';
 import { buildRssXml } from '@/lib/rss';
+import { getSiteConfig } from '@/lib/site-config';
 import { resolveServerStackContext } from '@/lib/stack-server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
+  const { siteUrl, siteName } = getSiteConfig();
   const rawStackParam = req.nextUrl.searchParams.get('stack') ?? undefined;
   const stackCtx = await resolveServerStackContext(rawStackParam);
   const stackIds = stackCtx.effectiveStackIds;
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   const stackSuffix = stackIds.length > 0 ? ` [${stackIds.join(', ')}]` : '';
   const xml = buildRssXml({
-    title: `Shafiq Threat Intelligence — Critical CVEs${stackSuffix}`,
+    title: `${siteName} — Critical CVEs${stackSuffix}`,
     description: `Critical severity CVEs aggregated from NIST NVD, CISA KEV, FIRST EPSS & GitHub${stackSuffix}`,
     siteUrl,
     feedUrl: `${siteUrl}/feed/critical.xml${stackIds.length ? `?stack=${stackIds.join(',')}` : ''}`,

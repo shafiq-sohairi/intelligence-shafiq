@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { getSiteConfig } from '@/lib/site-config';
 import { resolveServerStackContext } from '@/lib/stack-server';
 import { CopyButton } from '@/components/CopyButton';
 import { InteractiveApiTester, type ApiEndpointDoc } from '@/components/InteractiveApiTester';
@@ -9,7 +10,7 @@ import { DEFAULT_RATE_LIMIT_PER_MIN } from '@/lib/rate-limit';
 export const dynamic = 'force-dynamic';
 
 export default async function ApiDocsPage() {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
+  const { siteUrl } = getSiteConfig();
   const stackCtx = await resolveServerStackContext();
   const activeStacks = stackCtx.effectiveStackIds;
   const stackQueryPrefix =

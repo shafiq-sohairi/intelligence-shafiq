@@ -12,6 +12,8 @@ import { formatRelativeAge } from './Badges';
 import type { FeedStreamId, SignalPriorityMode } from '@/lib/stack-server';
 
 export interface NavbarProps {
+  wordmarkPrimary: string;
+  wordmarkAccent: string;
   savedStackIds: string[];
   filterEnabled: boolean;
   enabledStreams: FeedStreamId[];
@@ -22,6 +24,8 @@ export interface NavbarProps {
 }
 
 export function Navbar({
+  wordmarkPrimary,
+  wordmarkAccent,
   savedStackIds,
   filterEnabled,
   enabledStreams,
@@ -36,10 +40,12 @@ export function Navbar({
         <div className="flex min-w-0 items-center gap-6">
           <Link
             href="/"
-            className="flex shrink-0 items-baseline gap-1 py-3 font-mono-code text-[14px] font-semibold tracking-tight whitespace-nowrap"
+            className="flex shrink-0 items-baseline gap-0.5 py-3 font-mono-code text-[14px] font-semibold tracking-tight whitespace-nowrap"
           >
-            <span style={{ color: 'var(--ink-primary)' }}>intelligence</span>
-            <span style={{ color: 'var(--accent-blue)' }}>.shafiq.my</span>
+            <span style={{ color: 'var(--ink-primary)' }}>{wordmarkPrimary}</span>
+            {wordmarkAccent && (
+              <span style={{ color: 'var(--accent-blue)' }}>{wordmarkAccent}</span>
+            )}
           </Link>
 
           <NavLinks />

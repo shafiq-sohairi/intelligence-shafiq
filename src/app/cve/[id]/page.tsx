@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { resolveOrFetchCveDossier } from '@/lib/resolve-cve';
+import { getSiteConfig } from '@/lib/site-config';
 import { resolveServerStackContext } from '@/lib/stack-server';
 import {
   EpssBadge,
@@ -33,7 +34,7 @@ export default async function CveDossierPage({
   const { cve, advisories, exploits, briefings } = dossier;
   const activeSet = new Set(stackCtx.effectiveStackIds);
   const matchingActiveStacks = cve.stackTags.filter((s) => activeSet.has(s));
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
+  const { siteUrl } = getSiteConfig();
 
   const markdownSummary = [
     `## ${cve.id} (${cve.cvssSeverity ?? 'UNSCORED'}${cve.cvssScore ? ` ${cve.cvssScore.toFixed(1)}` : ''})`,

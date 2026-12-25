@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { anonymizeRequestTraffic } from './privacy';
 
-export const DEFAULT_RATE_LIMIT_PER_MIN = 120;
+export const DEFAULT_RATE_LIMIT_PER_MIN = Math.max(
+  10,
+  Number(process.env['TI_RATE_LIMIT_PER_MIN'] ?? '120') || 120
+);
 
 interface Bucket {
   count: number;

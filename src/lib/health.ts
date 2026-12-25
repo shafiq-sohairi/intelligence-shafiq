@@ -1,5 +1,6 @@
 import { getDb, type TiDatabase } from '@/db/client';
 import { DEFAULT_RATE_LIMIT_PER_MIN } from '@/lib/rate-limit';
+import { getSiteConfig } from '@/lib/site-config';
 
 export interface FeedCatalogEntry {
   id: string;
@@ -390,7 +391,7 @@ export function buildPublicHealthReport(dbOverride?: TiDatabase): PublicHealthRe
 
   return {
     status: overallStatus,
-    service: 'intelligence.shafiq.my',
+    service: getSiteConfig().siteHost,
     apiVersion: 'v1',
     timestamp: new Date().toISOString(),
     policy: {

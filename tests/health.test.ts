@@ -7,6 +7,7 @@ import {
   inspectDatabasePrivacySchema,
   maskClientIpSubnet,
 } from '../src/lib/privacy';
+import { getSiteConfig } from '../src/lib/site-config';
 
 describe('Transparent Public Health Telemetry & Infra Redaction', () => {
   it('redacts filesystem paths, internal loopback addresses, and secret key names from notes', () => {
@@ -44,12 +45,31 @@ describe('Transparent Public Health Telemetry & Infra Redaction', () => {
     expect(report.endpoints.length).toBeGreaterThanOrEqual(8);
 
     const serialized = JSON.stringify(report).toLowerCase();
-    expect(serialized).not.toContain('mac mini');
-    expect(serialized).not.toContain('macmini');
-    expect(serialized).not.toContain('launchd');
-    expect(serialized).not.toContain('hekerman');
+    expect(serialized).not.toContain('127.0.0.1');
+    expect(serialized).not.toContain('launch-agent');
+    expect(serialized).not.toContain('/users/');
 
     db.close();
+  });
+
+  it('derives custom self-hosted domain, wordmark, and white-label defaults from SITE_URL', () => {
+    const custom = getSiteConfig({
+      SITE_URL: 'https://cti.acme-sec.org/',
+    });
+    expect(custom.siteUrl).toBe('https://cti.acme-sec.org');
+    expect(custom.siteHost).toBe('cti.acme-sec.org');
+    expect(custom.wordmarkPrimary).toBe('cti');
+    expect(custom.wordmarkAccent).toBe('.acme-sec.org');
+    expect(custom.siteName).toBe('cti.acme-sec.org Threat Intelligence');
+    expect(custom.maintainerName).toBeNull();
+    expect(custom.extraNavUrl).toBeNull();
+    expect(custom.userAgent).toContain('cti.acme-sec.org/1.0');
+
+    const def = getSiteConfig({});
+    expect(def.siteHost).toBe('intelligence.shafiq.my');
+    expect(def.wordmarkPrimary).toBe('intelligence');
+    expect(def.wordmarkAccent).toBe('.shafiq.my');
+    expect(def.maintainerName).toBe('Muhammad Shafiq');
   });
 
   it('masks client subnets, hashes rate-limit traffic with CSPRNG HMAC-SHA256, and verifies zero user DB tables', () => {

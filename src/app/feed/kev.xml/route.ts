@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { searchCves } from '@/db/queries';
 import { buildRssXml } from '@/lib/rss';
+import { getSiteConfig } from '@/lib/site-config';
 import { resolveServerStackContext } from '@/lib/stack-server';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://intelligence.shafiq.my';
+  const { siteUrl, siteName } = getSiteConfig();
   const rawStackParam = req.nextUrl.searchParams.get('stack') ?? undefined;
   const stackCtx = await resolveServerStackContext(rawStackParam);
   const stackIds = stackCtx.effectiveStackIds;
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
 
   const stackSuffix = stackIds.length > 0 ? ` [${stackIds.join(', ')}]` : '';
   const xml = buildRssXml({
-    title: `Shafiq Threat Intelligence — CISA KEV Active Exploits${stackSuffix}`,
+    title: `${siteName} — CISA KEV Active Exploits${stackSuffix}`,
     description: `Actively exploited vulnerabilities in CISA KEV${stackSuffix}`,
     siteUrl,
     feedUrl: `${siteUrl}/feed/kev.xml${stackIds.length ? `?stack=${stackIds.join(',')}` : ''}`,
