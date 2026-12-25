@@ -11,6 +11,7 @@ import {
   PocBadge,
   SeverityBadge,
 } from '@/components/Badges';
+import { UiSelect } from '@/components/UiSelect';
 
 export const dynamic = 'force-dynamic';
 
@@ -101,29 +102,45 @@ export default async function CvesExplorerPage({
             className="ui-input min-w-[240px] flex-1"
           />
 
-          <select name="severity" defaultValue={sp.severity ?? ''} className="ui-input">
-            <option value="">All severities</option>
-            <option value="CRITICAL">Critical (≥ 9.0)</option>
-            <option value="HIGH">High (7.0–8.9)</option>
-            <option value="MEDIUM">Medium (4.0–6.9)</option>
-            <option value="LOW">Low (&lt; 4.0)</option>
-          </select>
+          <UiSelect
+            name="severity"
+            ariaLabel="Severity filter"
+            defaultValue={sp.severity ?? ''}
+            options={[
+              { value: '', label: 'All severities' },
+              { value: 'CRITICAL', label: 'Critical (≥ 9.0)' },
+              { value: 'HIGH', label: 'High (7.0–8.9)' },
+              { value: 'MEDIUM', label: 'Medium (4.0–6.9)' },
+              { value: 'LOW', label: 'Low (< 4.0)' },
+            ]}
+          />
 
-          <select name="minEpss" defaultValue={sp.minEpss ?? ''} className="ui-input">
-            <option value="">Any EPSS risk</option>
-            <option value="0.1">EPSS ≥ 10%</option>
-            <option value="0.3">EPSS ≥ 30%</option>
-            <option value="0.5">EPSS ≥ 50%</option>
-            <option value="0.8">EPSS ≥ 80%</option>
-          </select>
+          <UiSelect
+            name="minEpss"
+            ariaLabel="Minimum EPSS probability"
+            defaultValue={sp.minEpss ?? ''}
+            options={[
+              { value: '', label: 'Any EPSS risk' },
+              { value: '0.1', label: 'EPSS ≥ 10%' },
+              { value: '0.3', label: 'EPSS ≥ 30%' },
+              { value: '0.5', label: 'EPSS ≥ 50%' },
+              { value: '0.8', label: 'EPSS ≥ 80%' },
+            ]}
+          />
 
-          <select name="sort" defaultValue={sort} className="ui-input">
-            <option value="published">Newest published</option>
-            <option value="modified">Recently modified</option>
-            <option value="epss">Highest EPSS</option>
-            <option value="cvss">Highest CVSS</option>
-            <option value="pocs">Most PoCs</option>
-          </select>
+          <UiSelect
+            name="sort"
+            ariaLabel="Sort order"
+            defaultValue={sort}
+            minWidthClass="min-w-[168px]"
+            options={[
+              { value: 'published', label: 'Newest published' },
+              { value: 'modified', label: 'Recently modified' },
+              { value: 'epss', label: 'Highest EPSS' },
+              { value: 'cvss', label: 'Highest CVSS' },
+              { value: 'pocs', label: 'Most PoCs' },
+            ]}
+          />
 
           <button type="submit" className="ui-btn ui-btn-solid ui-btn-control px-5">
             Filter

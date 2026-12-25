@@ -3,6 +3,7 @@ import { searchIocs } from '@/db/queries';
 import { resolveServerStackContext } from '@/lib/stack-server';
 import { EmptyStateBox, formatShortDate, InlineStackCell } from '@/components/Badges';
 import { CopyButton } from '@/components/CopyButton';
+import { UiSelect } from '@/components/UiSelect';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,12 +61,18 @@ export default async function IocsPage({
             placeholder="Search SHA256 hash, IP, domain, URL, or malware family (raw or defanged)…"
             className="ui-input min-w-[240px] flex-1"
           />
-          <select name="source" defaultValue={sp.source ?? ''} className="ui-input">
-            <option value="">All sources ({total.toLocaleString()})</option>
-            <option value="threatfox">ThreatFox</option>
-            <option value="urlhaus">URLhaus</option>
-            <option value="malwarebazaar">MalwareBazaar</option>
-          </select>
+          <UiSelect
+            name="source"
+            ariaLabel="IOC feed source"
+            defaultValue={sp.source ?? ''}
+            minWidthClass="min-w-[172px]"
+            options={[
+              { value: '', label: `All sources (${total.toLocaleString()})` },
+              { value: 'threatfox', label: 'ThreatFox' },
+              { value: 'urlhaus', label: 'URLhaus' },
+              { value: 'malwarebazaar', label: 'MalwareBazaar' },
+            ]}
+          />
           <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
             Lookup
           </button>

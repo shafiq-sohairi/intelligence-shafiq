@@ -8,6 +8,7 @@ import {
   InlineStackCell,
   SeverityBadge,
 } from '@/components/Badges';
+import { UiSelect } from '@/components/UiSelect';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,14 +60,15 @@ export default async function AdvisoriesPage({
           placeholder="Search GHSA ID, CVE ID, or package name (next, django, axios)…"
           className="ui-input min-w-[240px] flex-1"
         />
-        <select name="ecosystem" defaultValue={sp.ecosystem ?? ''} className="ui-input">
-          <option value="">All ecosystems</option>
-          {ECOSYSTEMS.map((eco) => (
-            <option key={eco} value={eco}>
-              {eco}
-            </option>
-          ))}
-        </select>
+        <UiSelect
+          name="ecosystem"
+          ariaLabel="Package ecosystem"
+          defaultValue={sp.ecosystem ?? ''}
+          options={[
+            { value: '', label: 'All ecosystems' },
+            ...ECOSYSTEMS.map((eco) => ({ value: eco, label: eco })),
+          ]}
+        />
         <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
           Filter
         </button>
