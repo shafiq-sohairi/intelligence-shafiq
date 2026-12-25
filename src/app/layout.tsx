@@ -55,6 +55,10 @@ export default async function RootLayout({
 }) {
   const stackCtx = await resolveServerStackContext();
   const globalStats = getPlatformStats();
+  const scopedStats =
+    stackCtx.effectiveStackIds.length > 0
+      ? getPlatformStats(stackCtx.effectiveStackIds)
+      : globalStats;
 
   return (
     <html
@@ -70,7 +74,19 @@ export default async function RootLayout({
         <Navbar
           savedStackIds={stackCtx.savedStackIds}
           filterEnabled={stackCtx.filterEnabled}
+          enabledStreams={stackCtx.enabledStreams}
+          signalMode={stackCtx.signalMode}
           stackCounts={globalStats.stackCounts}
+          scopedCounts={{
+            totalCves: scopedStats.totalCves,
+            criticalCves: scopedStats.criticalCves,
+            kevCount: scopedStats.kevCount,
+            highEpssCount: scopedStats.highEpssCount,
+            advisoriesCount: scopedStats.advisoriesCount,
+            exploitsCount: scopedStats.exploitsCount,
+            iocsCount: scopedStats.iocsCount,
+            briefingsCount: scopedStats.briefingsCount,
+          }}
           lastSyncAt={globalStats.lastSyncAt}
         />
 

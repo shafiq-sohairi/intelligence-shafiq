@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseMalwareBazaarCsv, parseUrlhausCsv } from '../src/runner/connectors/abusech';
+import {
+  parseC2IntelCsv,
+  parseFeodoTrackerJson,
+  parseMalwareBazaarCsv,
+  parseSslblCsv,
+  parseUrlhausCsv,
+} from '../src/runner/connectors/abusech';
 import { parseRssOrAtomXml } from '../src/runner/connectors/briefings';
 import { parseEpssCsv } from '../src/runner/connectors/epss';
 import { parseGhsaAdvisories } from '../src/runner/connectors/ghsa';
@@ -125,5 +131,29 @@ CVE-1999-0001,0.00120,0.12000`;
     ]);
     expect(kev).toHaveLength(1);
     expect(kev[0].cveId).toBe('CVE-2024-3094');
+
+    const feodo = parseFeodoTrackerJson([
+      {
+        ip_address: '198.51.100.42',
+        port: 443,
+        status: 'online',
+        as_name: 'AMAZON-AES',
+        first_seen: '2026-12-20 10:00:00',
+        malware: 'QakBot',
+      },
+    ]);
+    expect(feodo).toHaveLength(1);
+    expect(feodo[0].iocValue).toBe('198.51.100.42:443');
+    expect(feodo[0].malwareFamily).toBe('QakBot');
+
+    const sslbl = parseSslblCsv(
+      '# header\n2026-12-24 10:33:06,50651a66977ae38a8f2c99440d2d80d11f691eb4,PureRAT C&C'
+    );
+    expect(sslbl).toHaveLength(1);
+    expect(sslbl[0].malwareFamily).toBe('PureRAT');
+
+    const c2 = parseC2IntelCsv('#ip,ioc\n203.0.113.19,Possible Cobaltstrike C2 IP');
+    expect(c2).toHaveLength(1);
+    expect(c2[0].malwareFamily).toBe('Cobaltstrike');
   });
 });

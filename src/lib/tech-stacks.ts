@@ -477,17 +477,85 @@ export const STACK_PRESETS: StackPreset[] = [
 
 export const STACK_COOKIE_NAME = 'ti_stack';
 
+export function sanitizeCustomKeyword(raw: string): string {
+  return raw
+    .replace(/^kw:/i, '')
+    .replace(/[^a-z0-9._\-+/ ]+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .slice(0, 32);
+}
+
+export function isCustomKeywordStackId(id: string): boolean {
+  return id.startsWith('kw:') && id.length > 4;
+}
+
+export function getStackItemLabel(id: string): string {
+  if (isCustomKeywordStackId(id)) {
+    return `"${id.slice(3)}"`;
+  }
+  return TECH_STACK_BY_ID.get(id)?.label ?? id;
+}
+
+export function splitStackTokens(stackIds?: string[]): {
+  builtinIds: string[];
+  keywords: string[];
+} {
+  const builtinIds: string[] = [];
+  const keywords: string[] = [];
+
+  for (const raw of stackIds ?? []) {
+    if (!raw) continue;
+    if (isCustomKeywordStackId(raw)) {
+      const kw = sanitizeCustomKeyword(raw);
+      if (kw.length >= 2) keywords.push(kw);
+    } else if (TECH_STACK_BY_ID.has(raw)) {
+      builtinIds.push(raw);
+    }
+  }
+
+  return {
+    builtinIds: Array.from(new Set(builtinIds)),
+    keywords: Array.from(new Set(keywords)),
+  };
+}
+
 export function parseStackSelection(raw: string | string[] | undefined | null): string[] {
   if (!raw) return [];
-  const joined = Array.isArray(raw) ? raw.join(',') : raw;
-  if (joined.trim().toLowerCase() === 'none' || joined.trim().toLowerCase() === 'all') {
+  let joined = Array.isArray(raw) ? raw.join(',') : raw;
+  try {
+    joined = decodeURIComponent(joined);
+  } catch {
+    // keep raw if malformed percent sequence
+  }
+  const lowerTrimmed = joined.trim().toLowerCase();
+  if (lowerTrimmed === 'none' || lowerTrimmed === 'all' || lowerTrimmed === 'global') {
     return [];
   }
-  const tokens = joined
-    .split(',')
-    .map((s) => decodeURIComponent(s).trim().toLowerCase())
-    .filter((id) => TECH_STACK_BY_ID.has(id) || id.startsWith('cpe:'));
-  return Array.from(new Set(tokens));
+
+  const out: string[] = [];
+  for (const part of joined.split(',')) {
+    let token = part.trim();
+    try {
+      token = decodeURIComponent(token).trim();
+    } catch {
+      // ignore
+    }
+    const lower = token.toLowerCase();
+    if (!lower) continue;
+    if (TECH_STACK_BY_ID.has(lower)) {
+      out.push(lower);
+    } else if (lower.startsWith('kw:')) {
+      const kw = sanitizeCustomKeyword(lower);
+      if (kw.length >= 2) {
+        out.push(`kw:${kw}`);
+      }
+    } else if (lower.startsWith('cpe:')) {
+      out.push(lower);
+    }
+  }
+  return Array.from(new Set(out)).slice(0, 30);
 }
 
 export interface StackMatchInput {
@@ -574,13 +642,15 @@ export interface IocStackMatchInput {
 }
 
 const IOC_TAG_STACK_MAP: Array<{ pattern: RegExp; stackId: string }> = [
-  { pattern: /\b(elf|mirai|gafgyt|kinsing|mozi|linux|bashlite)\b/i, stackId: 'linux-kernel' },
-  { pattern: /\b(macho|macos|osx|amos|poseidon|banshee|xcsset)\b/i, stackId: 'macos' },
+  { pattern: /\b(elf|mirai|gafgyt|kinsing|mozi|linux|bashlite|ssh|dropbear)\b/i, stackId: 'linux-kernel' },
+  { pattern: /\b(macho|macos|osx|amos|poseidon|banshee|xcsset|acrstealer)\b/i, stackId: 'macos' },
   {
     pattern:
-      /\b(exe|dll|msi|ps1|powershell|win32|win64|cobaltstrike|lumma|redline|vidar|agenttesla|qakbot|emotet|asyncrat|remcos|pikabot|icedid)\b/i,
+      /\b(exe|dll|msi|ps1|powershell|win32|win64|cobaltstrike|cobalt strike|lumma|redline|vidar|agenttesla|qakbot|emotet|dridex|trickbot|asyncrat|purerat|offloader|remcos|pikabot|icedid|bruteratel|havoc)\b/i,
     stackId: 'windows',
   },
+  { pattern: /\b(sliver)\b/i, stackId: 'golang' },
+  { pattern: /\b(amazon-aes|amazonaws\.com|ec2-)\b/i, stackId: 'aws' },
   { pattern: /(wp-content|wp-includes|xmlrpc\.php|\bwordpress\b)/i, stackId: 'wordpress' },
   { pattern: /(phpmyadmin|\.php\b|\blaravel\b)/i, stackId: 'php' },
   { pattern: /\b(docker|containerd)\b/i, stackId: 'docker' },

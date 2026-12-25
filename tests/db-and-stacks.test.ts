@@ -11,6 +11,7 @@ import {
   searchExploits,
   searchIocs,
 } from '../src/db/queries';
+import { parseStackSelection } from '../src/lib/tech-stacks';
 import {
   upsertAdvisoriesBatch,
   upsertBriefingsBatch,
@@ -199,6 +200,17 @@ describe('SQLite FTS5 Storage & Personalized Tech Stack Filtering', () => {
     expect(stubDossier).not.toBeNull();
     expect(stubDossier?.cve.pocCount).toBe(1);
     expect(stubDossier?.cve.stackTags).toContain('docker');
+
+    // 9. Verify URL-encoded %2C parsing & custom watch keyword (`kw:*`) curation across streams
+    const parsedFromCookie = parseStackSelection('docker%2Ckw%3Acontainer%2Cnextjs');
+    expect(parsedFromCookie).toEqual(['docker', 'kw:container', 'nextjs']);
+
+    const kwStats = getPlatformStats(['kw:container'], db);
+    expect(kwStats.totalCves).toBe(1);
+    expect(kwStats.exploitsCount).toBe(1);
+
+    const kwWatchlist = getPriorityWatchlist(['kw:container'], 10, db, 'all');
+    expect(kwWatchlist.map((c) => c.id)).toContain('CVE-2026-99999');
 
     db.close();
   });

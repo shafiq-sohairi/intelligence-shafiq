@@ -59,7 +59,7 @@ export interface ExploitUpsertInput {
 }
 
 export interface IocUpsertInput {
-  source: 'threatfox' | 'urlhaus' | 'malwarebazaar';
+  source: 'threatfox' | 'urlhaus' | 'malwarebazaar' | 'feodotracker' | 'sslbl' | 'c2intel';
   iocType: string;
   iocValue: string;
   threatType?: string | null;

@@ -65,12 +65,15 @@ export default async function IocsPage({
             name="source"
             ariaLabel="IOC feed source"
             defaultValue={sp.source ?? ''}
-            minWidthClass="min-w-[172px]"
+            minWidthClass="min-w-[184px]"
             options={[
               { value: '', label: `All sources (${total.toLocaleString()})` },
-              { value: 'threatfox', label: 'ThreatFox' },
-              { value: 'urlhaus', label: 'URLhaus' },
-              { value: 'malwarebazaar', label: 'MalwareBazaar' },
+              { value: 'feodotracker', label: 'abuse.ch Feodo C2' },
+              { value: 'sslbl', label: 'abuse.ch SSLBL Certs' },
+              { value: 'c2intel', label: 'C2IntelFeeds (30d)' },
+              { value: 'threatfox', label: 'abuse.ch ThreatFox' },
+              { value: 'urlhaus', label: 'abuse.ch URLhaus' },
+              { value: 'malwarebazaar', label: 'abuse.ch MalwareBazaar' },
             ]}
           />
           <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">

@@ -1,6 +1,137 @@
 import { getDb, type TiDatabase } from './client';
 import { detectOmniboxIntent, refangIndicator, toSafeFtsQuery } from '../lib/defang';
-import { TECH_STACK_CATALOG } from '../lib/tech-stacks';
+import { splitStackTokens, TECH_STACK_CATALOG } from '../lib/tech-stacks';
+import type { SignalPriorityMode } from '../lib/stack-server';
+
+function buildCveStackClause(stackIds?: string[]): { sql: string; bindings: unknown[] } | null {
+  const { builtinIds, keywords } = splitStackTokens(stackIds);
+  if (builtinIds.length === 0 && keywords.length === 0) return null;
+
+  const parts: string[] = [];
+  const bindings: unknown[] = [];
+
+  if (builtinIds.length > 0) {
+    const ph = builtinIds.map(() => '?').join(', ');
+    parts.push(`EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = c.id AND st.stack_id IN (${ph}))`);
+    bindings.push(...builtinIds);
+  }
+
+  for (const kw of keywords) {
+    const like = `%${kw}%`;
+    parts.push(
+      `(c.id LIKE ? OR c.description LIKE ? OR c.cpe_vendors_json LIKE ? OR c.cpe_products_json LIKE ?)`
+    );
+    bindings.push(like, like, like, like);
+  }
+
+  return { sql: `(${parts.join(' OR ')})`, bindings };
+}
+
+function buildAdvisoryStackClause(stackIds?: string[]): { sql: string; bindings: unknown[] } | null {
+  const { builtinIds, keywords } = splitStackTokens(stackIds);
+  if (builtinIds.length === 0 && keywords.length === 0) return null;
+
+  const parts: string[] = [];
+  const bindings: unknown[] = [];
+
+  if (builtinIds.length > 0) {
+    const ph = builtinIds.map(() => '?').join(', ');
+    parts.push(
+      `EXISTS (SELECT 1 FROM advisory_stack_tags ast WHERE ast.ghsa_id = a.ghsa_id AND ast.stack_id IN (${ph}))`
+    );
+    parts.push(
+      `(a.cve_id IS NOT NULL AND EXISTS (SELECT 1 FROM cve_stack_tags cst WHERE cst.cve_id = a.cve_id AND cst.stack_id IN (${ph})))`
+    );
+    bindings.push(...builtinIds, ...builtinIds);
+  }
+
+  for (const kw of keywords) {
+    const like = `%${kw}%`;
+    parts.push(
+      `(a.package_name LIKE ? OR a.summary LIKE ? OR a.ecosystem LIKE ? OR COALESCE(a.cve_id, '') LIKE ?)`
+    );
+    bindings.push(like, like, like, like);
+  }
+
+  return { sql: `(${parts.join(' OR ')})`, bindings };
+}
+
+function buildExploitStackClause(stackIds?: string[]): { sql: string; bindings: unknown[] } | null {
+  const { builtinIds, keywords } = splitStackTokens(stackIds);
+  if (builtinIds.length === 0 && keywords.length === 0) return null;
+
+  const parts: string[] = [];
+  const bindings: unknown[] = [];
+
+  if (builtinIds.length > 0) {
+    const ph = builtinIds.map(() => '?').join(', ');
+    parts.push(`EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = e.cve_id AND st.stack_id IN (${ph}))`);
+    bindings.push(...builtinIds);
+  }
+
+  for (const kw of keywords) {
+    const like = `%${kw}%`;
+    parts.push(`(e.full_name LIKE ? OR COALESCE(e.description, '') LIKE ? OR e.cve_id LIKE ?)`);
+    bindings.push(like, like, like);
+  }
+
+  return { sql: `(${parts.join(' OR ')})`, bindings };
+}
+
+function buildBriefingStackClause(stackIds?: string[]): { sql: string; bindings: unknown[] } | null {
+  const { builtinIds, keywords } = splitStackTokens(stackIds);
+  if (builtinIds.length === 0 && keywords.length === 0) return null;
+
+  const parts: string[] = [];
+  const bindings: unknown[] = [];
+
+  if (builtinIds.length > 0) {
+    const ph = builtinIds.map(() => '?').join(', ');
+    parts.push(
+      `EXISTS (SELECT 1 FROM briefing_stack_tags bst WHERE bst.briefing_id = b.id AND bst.stack_id IN (${ph}))`
+    );
+    bindings.push(...builtinIds);
+  }
+
+  for (const kw of keywords) {
+    const like = `%${kw}%`;
+    parts.push(`(b.title LIKE ? OR COALESCE(b.summary, '') LIKE ? OR b.source_name LIKE ?)`);
+    bindings.push(like, like, like);
+  }
+
+  return { sql: `(${parts.join(' OR ')})`, bindings };
+}
+
+function buildIocStackClause(
+  stackIds?: string[],
+  includeUntagged?: boolean
+): { sql: string; bindings: unknown[] } | null {
+  const { builtinIds, keywords } = splitStackTokens(stackIds);
+  if (builtinIds.length === 0 && keywords.length === 0) return null;
+
+  const parts: string[] = [];
+  const bindings: unknown[] = [];
+
+  if (builtinIds.length > 0) {
+    const ph = builtinIds.map(() => '?').join(', ');
+    parts.push(`EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${ph}))`);
+    bindings.push(...builtinIds);
+  }
+
+  for (const kw of keywords) {
+    const like = `%${kw}%`;
+    parts.push(
+      `(i.ioc_value LIKE ? OR COALESCE(i.malware_family, '') LIKE ? OR i.tags_json LIKE ? OR COALESCE(i.threat_type, '') LIKE ?)`
+    );
+    bindings.push(like, like, like, like);
+  }
+
+  if (includeUntagged) {
+    parts.push(`i.stack_tags_json = '[]'`);
+  }
+
+  return { sql: `(${parts.join(' OR ')})`, bindings };
+}
 
 export interface CveRecord {
   id: string;
@@ -186,13 +317,10 @@ export function searchCves(
     bindings.push(params.minEpss);
   }
 
-  const stackIds = (params.stackIds ?? []).filter(Boolean);
-  if (stackIds.length > 0) {
-    const placeholders = stackIds.map(() => '?').join(', ');
-    where.push(
-      `EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = c.id AND st.stack_id IN (${placeholders}))`
-    );
-    bindings.push(...stackIds);
+  const stackClause = buildCveStackClause(params.stackIds);
+  if (stackClause) {
+    where.push(stackClause.sql);
+    bindings.push(...stackClause.bindings);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -301,44 +429,72 @@ export function getCveDossier(cveId: string, dbOverride?: TiDatabase): CveDossie
 export function getPriorityWatchlist(
   stackIds?: string[],
   limit = 10,
-  dbOverride?: TiDatabase
+  dbOverride?: TiDatabase,
+  signalMode: SignalPriorityMode = 'all'
 ): CveRecord[] {
   const db = dbOverride ?? getDb();
-  const stacks = (stackIds ?? []).filter(Boolean);
-  const stackFilter =
-    stacks.length > 0
-      ? `AND EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = c.id AND st.stack_id IN (${stacks
-          .map(() => '?')
-          .join(', ')}))`
-      : '';
+  const stackClause = buildCveStackClause(stackIds);
+  const where: string[] = [];
+  const bindings: unknown[] = [];
+
+  if (signalMode === 'kev') {
+    where.push(`c.in_kev = 1`);
+  } else if (signalMode === 'poc') {
+    where.push(`c.poc_count > 0`);
+  } else if (signalMode === 'critical_high') {
+    where.push(`(c.cvss_severity IN ('CRITICAL', 'HIGH') OR COALESCE(c.cvss_score, 0) >= 7.0)`);
+  } else if (signalMode === 'epss') {
+    where.push(`COALESCE(c.epss_score, 0) >= 0.3`);
+  } else if (!stackClause) {
+    // Unscoped global overview focuses on actively exploited & high-risk CVEs;
+    // when a curated stack IS active, show all matching stack CVEs ranked by risk.
+    where.push(`(
+      c.in_kev = 1
+      OR c.poc_count > 0
+      OR COALESCE(c.epss_score, 0) >= 0.35
+      OR COALESCE(c.cvss_score, 0) >= 9.0
+    )`);
+  }
+
+  if (stackClause) {
+    where.push(stackClause.sql);
+    bindings.push(...stackClause.bindings);
+  }
+
+  const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  const orderSql =
+    signalMode === 'epss'
+      ? `COALESCE(c.epss_score, 0) DESC, c.published_at DESC`
+      : `(CASE WHEN c.in_kev = 1 AND c.poc_count > 0 THEN 5
+               WHEN c.in_kev = 1 THEN 4
+               WHEN c.poc_count > 0 AND COALESCE(c.cvss_score, 0) >= 7.5 THEN 3
+               WHEN c.poc_count > 0 OR COALESCE(c.cvss_score, 0) >= 9.0 THEN 2
+               ELSE 1 END) DESC,
+         COALESCE(c.kev_date_added, c.published_at) DESC,
+         COALESCE(c.epss_score, 0) DESC`;
 
   const rows = db
     .prepare(`
       SELECT c.*
       FROM cves c
-      WHERE (
-        c.in_kev = 1
-        OR c.poc_count > 0
-        OR COALESCE(c.epss_score, 0) >= 0.35
-        OR COALESCE(c.cvss_score, 0) >= 9.0
-      )
-      ${stackFilter}
-      ORDER BY
-        (CASE WHEN c.in_kev = 1 AND c.poc_count > 0 THEN 4
-              WHEN c.in_kev = 1 THEN 3
-              WHEN c.poc_count > 0 AND COALESCE(c.cvss_score, 0) >= 8.0 THEN 2
-              ELSE 1 END) DESC,
-        COALESCE(c.kev_date_added, c.published_at) DESC,
-        COALESCE(c.epss_score, 0) DESC
+      ${whereSql}
+      ORDER BY ${orderSql}
       LIMIT ?
     `)
-    .all(...stacks, limit) as Array<Record<string, unknown>>;
+    .all(...bindings, limit) as Array<Record<string, unknown>>;
 
   return rows.map(mapCveRow);
 }
 
 export function searchAdvisories(
-  params: { q?: string; ecosystem?: string; stackIds?: string[]; page?: number; pageSize?: number },
+  params: {
+    q?: string;
+    ecosystem?: string;
+    stackIds?: string[];
+    criticalHighOnly?: boolean;
+    page?: number;
+    pageSize?: number;
+  },
   dbOverride?: TiDatabase
 ): { items: AdvisoryRecord[]; total: number } {
   const db = dbOverride ?? getDb();
@@ -360,16 +516,14 @@ export function searchAdvisories(
     bindings.push(params.ecosystem.trim().toLowerCase());
   }
 
-  const stackIds = (params.stackIds ?? []).filter(Boolean);
-  if (stackIds.length > 0) {
-    const ph = stackIds.map(() => '?').join(', ');
-    where.push(
-      `(
-        EXISTS (SELECT 1 FROM advisory_stack_tags ast WHERE ast.ghsa_id = a.ghsa_id AND ast.stack_id IN (${ph}))
-        OR (a.cve_id IS NOT NULL AND EXISTS (SELECT 1 FROM cve_stack_tags cst WHERE cst.cve_id = a.cve_id AND cst.stack_id IN (${ph})))
-      )`
-    );
-    bindings.push(...stackIds, ...stackIds);
+  if (params.criticalHighOnly) {
+    where.push(`(a.severity IN ('CRITICAL', 'HIGH') OR COALESCE(a.cvss_score, 0) >= 7.0)`);
+  }
+
+  const stackClause = buildAdvisoryStackClause(params.stackIds);
+  if (stackClause) {
+    where.push(stackClause.sql);
+    bindings.push(...stackClause.bindings);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -418,13 +572,10 @@ export function searchExploits(
     bindings.push(like, like, like);
   }
 
-  const stackIds = (params.stackIds ?? []).filter(Boolean);
-  if (stackIds.length > 0) {
-    const ph = stackIds.map(() => '?').join(', ');
-    where.push(
-      `EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = e.cve_id AND st.stack_id IN (${ph}))`
-    );
-    bindings.push(...stackIds);
+  const stackClause = buildExploitStackClause(params.stackIds);
+  if (stackClause) {
+    where.push(stackClause.sql);
+    bindings.push(...stackClause.bindings);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -486,7 +637,12 @@ export function searchIocs(
     }
   }
 
-  if (params.source && ['threatfox', 'urlhaus', 'malwarebazaar'].includes(params.source)) {
+  if (
+    params.source &&
+    ['threatfox', 'urlhaus', 'malwarebazaar', 'feodotracker', 'sslbl', 'c2intel'].includes(
+      params.source
+    )
+  ) {
     where.push(`i.source = ?`);
     bindings.push(params.source);
   }
@@ -496,19 +652,10 @@ export function searchIocs(
     bindings.push(params.iocType.trim());
   }
 
-  const stackIds = (params.stackIds ?? []).filter(Boolean);
-  if (stackIds.length > 0) {
-    const ph = stackIds.map(() => '?').join(', ');
-    if (params.includeUntagged) {
-      where.push(
-        `(EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${ph})) OR i.stack_tags_json = '[]')`
-      );
-    } else {
-      where.push(
-        `EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${ph}))`
-      );
-    }
-    bindings.push(...stackIds);
+  const stackClause = buildIocStackClause(params.stackIds, params.includeUntagged);
+  if (stackClause) {
+    where.push(stackClause.sql);
+    bindings.push(...stackClause.bindings);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -555,13 +702,10 @@ export function searchBriefings(
     bindings.push(like, like, like);
   }
 
-  const stackIds = (params.stackIds ?? []).filter(Boolean);
-  if (stackIds.length > 0) {
-    const ph = stackIds.map(() => '?').join(', ');
-    where.push(
-      `EXISTS (SELECT 1 FROM briefing_stack_tags bst WHERE bst.briefing_id = b.id AND bst.stack_id IN (${ph}))`
-    );
-    bindings.push(...stackIds);
+  const stackClause = buildBriefingStackClause(params.stackIds);
+  if (stackClause) {
+    where.push(stackClause.sql);
+    bindings.push(...stackClause.bindings);
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
@@ -599,13 +743,11 @@ export function getPlatformStats(
   dbOverride?: TiDatabase
 ): PlatformStats {
   const db = dbOverride ?? getDb();
-  const stacks = (stackIds ?? []).filter(Boolean);
-  const stackFilter =
-    stacks.length > 0
-      ? `WHERE EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = c.id AND st.stack_id IN (${stacks
-          .map(() => '?')
-          .join(', ')}))`
-      : '';
+  const cveClause = buildCveStackClause(stackIds);
+  const advClause = buildAdvisoryStackClause(stackIds);
+  const expClause = buildExploitStackClause(stackIds);
+  const iocClause = buildIocStackClause(stackIds, false);
+  const briefClause = buildBriefingStackClause(stackIds);
 
   const cveAgg = db
     .prepare(`
@@ -615,73 +757,46 @@ export function getPlatformStats(
         SUM(CASE WHEN c.in_kev = 1 THEN 1 ELSE 0 END) as kevCount,
         SUM(CASE WHEN COALESCE(c.epss_score, 0) >= 0.5 THEN 1 ELSE 0 END) as highEpssCount
       FROM cves c
-      ${stackFilter}
+      ${cveClause ? `WHERE ${cveClause.sql}` : ''}
     `)
-    .get(...stacks) as {
+    .get(...(cveClause?.bindings ?? [])) as {
     totalCves: number;
     criticalCves: number | null;
     kevCount: number | null;
     highEpssCount: number | null;
   };
 
-  const exploitsCount =
-    stacks.length > 0
-      ? (
-          db
-            .prepare(`
-              SELECT COUNT(*) as cnt FROM exploits e
-              WHERE EXISTS (SELECT 1 FROM cve_stack_tags st WHERE st.cve_id = e.cve_id AND st.stack_id IN (${stacks
-                .map(() => '?')
-                .join(', ')}))
-            `)
-            .get(...stacks) as { cnt: number }
-        ).cnt
-      : (db.prepare(`SELECT COUNT(*) as cnt FROM exploits`).get() as { cnt: number }).cnt;
+  const exploitsCount = expClause
+    ? (
+        db
+          .prepare(`SELECT COUNT(*) as cnt FROM exploits e WHERE ${expClause.sql}`)
+          .get(...expClause.bindings) as { cnt: number }
+      ).cnt
+    : (db.prepare(`SELECT COUNT(*) as cnt FROM exploits`).get() as { cnt: number }).cnt;
 
-  const advisoriesCount =
-    stacks.length > 0
-      ? (
-          db
-            .prepare(`
-              SELECT COUNT(*) as cnt FROM advisories a
-              WHERE EXISTS (SELECT 1 FROM advisory_stack_tags ast WHERE ast.ghsa_id = a.ghsa_id AND ast.stack_id IN (${stacks
-                .map(() => '?')
-                .join(', ')}))
-                 OR (a.cve_id IS NOT NULL AND EXISTS (SELECT 1 FROM cve_stack_tags cst WHERE cst.cve_id = a.cve_id AND cst.stack_id IN (${stacks
-                   .map(() => '?')
-                   .join(', ')})))
-            `)
-            .get(...stacks, ...stacks) as { cnt: number }
-        ).cnt
-      : (db.prepare(`SELECT COUNT(*) as cnt FROM advisories`).get() as { cnt: number }).cnt;
+  const advisoriesCount = advClause
+    ? (
+        db
+          .prepare(`SELECT COUNT(*) as cnt FROM advisories a WHERE ${advClause.sql}`)
+          .get(...advClause.bindings) as { cnt: number }
+      ).cnt
+    : (db.prepare(`SELECT COUNT(*) as cnt FROM advisories`).get() as { cnt: number }).cnt;
 
-  const iocsCount =
-    stacks.length > 0
-      ? (
-          db
-            .prepare(`
-              SELECT COUNT(*) as cnt FROM iocs i
-              WHERE EXISTS (SELECT 1 FROM ioc_stack_tags ist WHERE ist.ioc_id = i.id AND ist.stack_id IN (${stacks
-                .map(() => '?')
-                .join(', ')}))
-            `)
-            .get(...stacks) as { cnt: number }
-        ).cnt
-      : (db.prepare(`SELECT COUNT(*) as cnt FROM iocs`).get() as { cnt: number }).cnt;
+  const iocsCount = iocClause
+    ? (
+        db
+          .prepare(`SELECT COUNT(*) as cnt FROM iocs i WHERE ${iocClause.sql}`)
+          .get(...iocClause.bindings) as { cnt: number }
+      ).cnt
+    : (db.prepare(`SELECT COUNT(*) as cnt FROM iocs`).get() as { cnt: number }).cnt;
 
-  const briefingsCount =
-    stacks.length > 0
-      ? (
-          db
-            .prepare(`
-              SELECT COUNT(*) as cnt FROM briefings b
-              WHERE EXISTS (SELECT 1 FROM briefing_stack_tags bst WHERE bst.briefing_id = b.id AND bst.stack_id IN (${stacks
-                .map(() => '?')
-                .join(', ')}))
-            `)
-            .get(...stacks) as { cnt: number }
-        ).cnt
-      : (db.prepare(`SELECT COUNT(*) as cnt FROM briefings`).get() as { cnt: number }).cnt;
+  const briefingsCount = briefClause
+    ? (
+        db
+          .prepare(`SELECT COUNT(*) as cnt FROM briefings b WHERE ${briefClause.sql}`)
+          .get(...briefClause.bindings) as { cnt: number }
+      ).cnt
+    : (db.prepare(`SELECT COUNT(*) as cnt FROM briefings`).get() as { cnt: number }).cnt;
 
   const lastSyncRow = db
     .prepare(`SELECT MAX(last_success_at) as ts FROM sync_state`)

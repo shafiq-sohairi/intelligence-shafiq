@@ -1,22 +1,33 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { OmniboxModal } from './OmniboxModal';
-import { StackContextBanner, TechStackManager } from './TechStackPicker';
+import {
+  StackContextBanner,
+  TechStackManager,
+  type ScopedStreamCounts,
+} from './TechStackPicker';
 import { ThemeToggle } from './ThemeToggle';
 import { NavLinks } from './NavLinks';
 import { formatRelativeAge } from './Badges';
+import type { FeedStreamId, SignalPriorityMode } from '@/lib/stack-server';
 
 export interface NavbarProps {
   savedStackIds: string[];
   filterEnabled: boolean;
+  enabledStreams: FeedStreamId[];
+  signalMode: SignalPriorityMode;
   stackCounts: Record<string, number>;
+  scopedCounts: ScopedStreamCounts;
   lastSyncAt: string | null;
 }
 
 export function Navbar({
   savedStackIds,
   filterEnabled,
+  enabledStreams,
+  signalMode,
   stackCounts,
+  scopedCounts,
   lastSyncAt,
 }: NavbarProps) {
   return (
@@ -34,7 +45,7 @@ export function Navbar({
           <NavLinks />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 py-2">
+        <div className="flex shrink-0 items-center gap-2 py-2">
           <Link
             href="/status"
             title="API & feed health"
@@ -68,7 +79,14 @@ export function Navbar({
       </div>
 
       <Suspense fallback={null}>
-        <StackContextBanner savedIds={savedStackIds} filterEnabled={filterEnabled} />
+        <StackContextBanner
+          savedIds={savedStackIds}
+          filterEnabled={filterEnabled}
+          enabledStreams={enabledStreams}
+          signalMode={signalMode}
+          stackCounts={stackCounts}
+          scopedCounts={scopedCounts}
+        />
       </Suspense>
     </header>
   );

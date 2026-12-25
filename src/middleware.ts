@@ -2,30 +2,47 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { parseStackSelection, STACK_COOKIE_NAME } from '@/lib/tech-stacks';
 
 const STACK_MODE_COOKIE = 'ti_stack_mode';
+const STACK_STREAMS_COOKIE = 'ti_streams';
+const STACK_SIGNAL_COOKIE = 'ti_signal';
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 /**
- * Keeps `?stack=...` URL overrides synchronized with global cookies (`ti_stack` + `ti_stack_mode`)
- * so RootLayout (Navbar, My Stack counter, StackContextBanner) and subsequent tab navigations
- * stay 100% consistent across the entire application.
+ * Keeps `?stack=...`, `?streams=...`, and `?signal=...` Command Center URL parameters
+ * synchronized with global cookies so RootLayout and subsequent tab navigations stay 100% in sync.
  */
 export function middleware(req: NextRequest) {
-  const stackParam = req.nextUrl.searchParams.get('stack');
-  if (stackParam === null) {
+  const sp = req.nextUrl.searchParams;
+  const stackParam = sp.get('stack');
+  const streamsParam = sp.get('streams');
+  const signalParam = sp.get('signal');
+
+  if (stackParam === null && streamsParam === null && signalParam === null) {
     return NextResponse.next();
   }
 
-  const lower = stackParam.trim().toLowerCase();
-  const isGlobalReset = lower === 'all' || lower === 'global' || lower === 'none';
-  const parsedIds = isGlobalReset ? [] : parseStackSelection(stackParam);
-  const serialized = parsedIds.join(',');
-  const nextMode = !isGlobalReset && parsedIds.length > 0 ? 'active' : 'global';
+  let isGlobalReset = false;
+  let serializedStack = '';
+  let nextMode = 'active';
 
-  // Mutate forwarded request cookies so RootLayout & Server Components see the updated stack immediately on SSR
-  if (!isGlobalReset) {
-    req.cookies.set(STACK_COOKIE_NAME, serialized);
+  if (stackParam !== null) {
+    const lower = stackParam.trim().toLowerCase();
+    isGlobalReset = lower === 'all' || lower === 'global' || lower === 'none';
+    const parsedIds = isGlobalReset ? [] : parseStackSelection(stackParam);
+    serializedStack = parsedIds.join(',');
+    nextMode = !isGlobalReset && parsedIds.length > 0 ? 'active' : 'global';
+
+    if (!isGlobalReset) {
+      req.cookies.set(STACK_COOKIE_NAME, serializedStack);
+    }
+    req.cookies.set(STACK_MODE_COOKIE, nextMode);
   }
-  req.cookies.set(STACK_MODE_COOKIE, nextMode);
+
+  if (streamsParam !== null) {
+    req.cookies.set(STACK_STREAMS_COOKIE, streamsParam);
+  }
+  if (signalParam !== null) {
+    req.cookies.set(STACK_SIGNAL_COOKIE, signalParam);
+  }
 
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('cookie', req.cookies.toString());
@@ -47,18 +64,24 @@ export function middleware(req: NextRequest) {
     return res;
   }
 
-  if (!isGlobalReset) {
-    res.cookies.set(STACK_COOKIE_NAME, serialized, {
-      path: '/',
-      maxAge: ONE_YEAR_SECONDS,
-      sameSite: 'lax',
-    });
-  }
-  res.cookies.set(STACK_MODE_COOKIE, nextMode, {
+  const cookieOpts = {
     path: '/',
     maxAge: ONE_YEAR_SECONDS,
-    sameSite: 'lax',
-  });
+    sameSite: 'lax' as const,
+  };
+
+  if (stackParam !== null) {
+    if (!isGlobalReset) {
+      res.cookies.set(STACK_COOKIE_NAME, serializedStack, cookieOpts);
+    }
+    res.cookies.set(STACK_MODE_COOKIE, nextMode, cookieOpts);
+  }
+  if (streamsParam !== null) {
+    res.cookies.set(STACK_STREAMS_COOKIE, streamsParam, cookieOpts);
+  }
+  if (signalParam !== null) {
+    res.cookies.set(STACK_SIGNAL_COOKIE, signalParam, cookieOpts);
+  }
 
   return res;
 }

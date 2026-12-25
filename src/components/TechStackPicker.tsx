@@ -1,18 +1,34 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useMemo, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, Plus, SlidersHorizontal, X } from 'lucide-react';
 import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Plus,
+  RotateCcw,
+  Rss,
+  Search,
+  Share2,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import {
+  getStackItemLabel,
+  isCustomKeywordStackId,
+  sanitizeCustomKeyword,
   STACK_CATEGORIES,
   STACK_COOKIE_NAME,
   STACK_PRESETS,
-  TECH_STACK_BY_ID,
   TECH_STACK_CATALOG,
 } from '@/lib/tech-stacks';
+import type { FeedStreamId, SignalPriorityMode } from '@/lib/stack-server';
 
 const STACK_MODE_COOKIE = 'ti_stack_mode';
+const STACK_STREAMS_COOKIE = 'ti_streams';
+const STACK_SIGNAL_COOKIE = 'ti_signal';
 
 const COMPACT_PRESET_LABELS: Record<string, string> = {
   'modern-web': 'Modern Web',
@@ -22,36 +38,56 @@ const COMPACT_PRESET_LABELS: Record<string, string> = {
   'mac-selfhosted': 'macOS & Homelab',
 };
 
+export interface ScopedStreamCounts {
+  totalCves: number;
+  criticalCves: number;
+  kevCount: number;
+  highEpssCount: number;
+  advisoriesCount: number;
+  exploitsCount: number;
+  iocsCount: number;
+  briefingsCount: number;
+}
+
+const STREAM_DEFS: Array<{
+  id: FeedStreamId;
+  label: string;
+  countKey: keyof ScopedStreamCounts;
+  href: string;
+}> = [
+  { id: 'cves', label: 'CVEs', countKey: 'totalCves', href: '/cves' },
+  { id: 'advisories', label: 'Advisories', countKey: 'advisoriesCount', href: '/advisories' },
+  { id: 'pocs', label: 'Public PoCs', countKey: 'exploitsCount', href: '/exploits' },
+  { id: 'iocs', label: 'IOCs', countKey: 'iocsCount', href: '/iocs' },
+  { id: 'briefings', label: 'Bulletins', countKey: 'briefingsCount', href: '/briefings' },
+];
+
+const SIGNAL_MODES: Array<{ id: SignalPriorityMode; label: string }> = [
+  { id: 'all', label: 'All Signals' },
+  { id: 'kev', label: 'CISA KEV' },
+  { id: 'poc', label: 'Has PoC' },
+  { id: 'critical_high', label: 'Critical & High' },
+  { id: 'epss', label: 'EPSS ≥ 30%' },
+];
+
 function writeCookie(name: string, value: string, days = 365) {
   const maxAge = days * 24 * 60 * 60;
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
 }
 
-function stripStackParamBeforeRefresh() {
+function stripCurationUrlParamsBeforeRefresh() {
   if (typeof window === 'undefined') return;
   const url = new URL(window.location.href);
-  if (url.searchParams.has('stack')) {
-    url.searchParams.delete('stack');
-    const clean = `${url.pathname}${url.search}${url.hash}`;
-    window.history.replaceState(null, '', clean);
+  let changed = false;
+  for (const key of ['stack', 'streams', 'signal']) {
+    if (url.searchParams.has(key)) {
+      url.searchParams.delete(key);
+      changed = true;
+    }
   }
-}
-
-export function applyGlobalStackState(
-  router: ReturnType<typeof useRouter>,
-  nextIds: string[],
-  enableFilter: boolean
-) {
-  const serialized = nextIds.join(',');
-  writeCookie(STACK_COOKIE_NAME, serialized);
-  writeCookie(STACK_MODE_COOKIE, enableFilter && nextIds.length > 0 ? 'active' : 'global');
-  try {
-    localStorage.setItem(STACK_COOKIE_NAME, serialized);
-  } catch {
-    // ignore storage errors
+  if (changed) {
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }
-  stripStackParamBeforeRefresh();
-  router.refresh();
 }
 
 export interface TechStackPickerProps {
@@ -60,229 +96,619 @@ export interface TechStackPickerProps {
   stackCounts: Record<string, number>;
 }
 
+/**
+ * Top-right Navbar button that toggles/focuses the inline Stack Command Center Deck on ANY route.
+ */
 export function TechStackManager({
   initialSavedIds,
   initialFilterEnabled,
-  stackCounts,
 }: TechStackPickerProps) {
-  const router = useRouter();
-
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<string[]>(initialSavedIds);
-  const [filterQuery, setFilterQuery] = useState('');
-
-  useEffect(() => {
-    setSelected(initialSavedIds);
-  }, [initialSavedIds]);
-
-  useEffect(() => {
-    const handler = () => setOpen(true);
-    window.addEventListener('ti:open-stack-picker', handler);
-    return () => window.removeEventListener('ti:open-stack-picker', handler);
-  }, []);
-
-  const selectedSet = useMemo(() => new Set(selected), [selected]);
-
-  function toggleStack(id: string) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  }
-
-  function handleSaveModal() {
-    applyGlobalStackState(router, selected, selected.length > 0);
-    setOpen(false);
-  }
-
-  function handleClearAll() {
-    setSelected([]);
-    applyGlobalStackState(router, [], false);
-    setOpen(false);
-  }
-
   const activeCount = initialSavedIds.length;
 
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={initialFilterEnabled && activeCount > 0 ? 'ui-btn ui-btn-solid' : 'ui-btn'}
-      >
-        <SlidersHorizontal className="h-3.5 w-3.5" />
-        <span>
-          {activeCount > 0
-            ? `My Stack (${activeCount})${initialFilterEnabled ? '' : ' · Paused'}`
-            : 'My Stack'}
-        </span>
-      </button>
+  function toggleDeck() {
+    window.dispatchEvent(new CustomEvent('ti:toggle-command-deck'));
+  }
 
-      {/* Slide-over Right Sheet Drawer */}
-      {open &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Configure your global technology stack"
-            className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setOpen(false);
+  return (
+    <button
+      type="button"
+      onClick={toggleDeck}
+      className={initialFilterEnabled && activeCount > 0 ? 'ui-btn ui-btn-solid' : 'ui-btn'}
+    >
+      <SlidersHorizontal className="h-3.5 w-3.5" />
+      <span>
+        {activeCount > 0
+          ? `Curate Stack (${activeCount})${initialFilterEnabled ? '' : ' · Paused'}`
+          : 'Curate Stack'}
+      </span>
+    </button>
+  );
+}
+
+export interface StackCommandCenterProps {
+  savedIds: string[];
+  filterEnabled: boolean;
+  enabledStreams: FeedStreamId[];
+  signalMode: SignalPriorityMode;
+  stackCounts: Record<string, number>;
+  scopedCounts: ScopedStreamCounts;
+}
+
+/**
+ * Persistent Global Stack Command Center rendered under <header> across all pages.
+ * - On Overview (`/`), opens expanded by default as an interactive curation command center
+ *   where users compose technologies, custom watch keywords, feed streams (CVEs, Advisories,
+ *   PoCs, IOCs, Bulletins), and signal priorities in real time.
+ * - On dedicated sub-tabs (`/cves`, `/advisories`, etc.), renders as a compact global command bar
+ *   that expands inline into the full Command Center Deck with 1 click on `Curate Stack`.
+ */
+export function StackContextBanner({
+  savedIds,
+  filterEnabled,
+  enabledStreams,
+  signalMode,
+  stackCounts,
+  scopedCounts,
+}: StackCommandCenterProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const isOverview = pathname === '/';
+
+  const [isPending, startTransition] = useTransition();
+  const [deckOpen, setDeckOpen] = useState<boolean>(isOverview);
+  const [catalogExpanded, setCatalogExpanded] = useState<boolean>(false);
+  const [query, setQuery] = useState<string>('');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Optimistic local state so every click responds in 0ms while SSR refreshes
+  const [optIds, setOptIds] = useState<string[]>(savedIds);
+  const [optFilterEnabled, setOptFilterEnabled] = useState<boolean>(filterEnabled);
+  const [optStreams, setOptStreams] = useState<FeedStreamId[]>(enabledStreams);
+  const [optSignal, setOptSignal] = useState<SignalPriorityMode>(signalMode);
+
+  useEffect(() => {
+    setOptIds(savedIds);
+  }, [savedIds]);
+
+  useEffect(() => {
+    setOptFilterEnabled(filterEnabled);
+  }, [filterEnabled]);
+
+  useEffect(() => {
+    setOptStreams(enabledStreams);
+  }, [enabledStreams]);
+
+  useEffect(() => {
+    setOptSignal(signalMode);
+  }, [signalMode]);
+
+  useEffect(() => {
+    if (pathname === '/') {
+      setDeckOpen(true);
+    } else {
+      setDeckOpen(false);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    const onToggle = () => setDeckOpen((prev) => !prev);
+    const onOpen = () => setDeckOpen(true);
+    window.addEventListener('ti:toggle-command-deck', onToggle);
+    window.addEventListener('ti:open-stack-picker', onOpen);
+    return () => {
+      window.removeEventListener('ti:toggle-command-deck', onToggle);
+      window.removeEventListener('ti:open-stack-picker', onOpen);
+    };
+  }, []);
+
+  const optSet = useMemo(() => new Set(optIds), [optIds]);
+  const streamSet = useMemo(() => new Set(optStreams), [optStreams]);
+
+  function commitStack(nextIds: string[], nextEnabled: boolean) {
+    setOptIds(nextIds);
+    setOptFilterEnabled(nextEnabled && nextIds.length > 0);
+    const serialized = nextIds.join(',');
+    writeCookie(STACK_COOKIE_NAME, serialized);
+    writeCookie(STACK_MODE_COOKIE, nextEnabled && nextIds.length > 0 ? 'active' : 'global');
+    try {
+      localStorage.setItem(STACK_COOKIE_NAME, serialized);
+    } catch {
+      // ignore
+    }
+    stripCurationUrlParamsBeforeRefresh();
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
+  function commitStreams(nextStreams: FeedStreamId[]) {
+    const safeStreams: FeedStreamId[] =
+      nextStreams.length > 0
+        ? nextStreams
+        : ['cves', 'advisories', 'pocs', 'iocs', 'briefings'];
+    setOptStreams(safeStreams);
+    writeCookie(STACK_STREAMS_COOKIE, safeStreams.join(','));
+    stripCurationUrlParamsBeforeRefresh();
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
+  function commitSignal(nextSignal: SignalPriorityMode) {
+    setOptSignal(nextSignal);
+    writeCookie(STACK_SIGNAL_COOKIE, nextSignal);
+    stripCurationUrlParamsBeforeRefresh();
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
+  function toggleTech(id: string) {
+    const next = optSet.has(id) ? optIds.filter((x) => x !== id) : [...optIds, id];
+    commitStack(next, next.length > 0);
+  }
+
+  function soloTech(id: string) {
+    commitStack([id], true);
+  }
+
+  function togglePresetBlueprint(presetStackIds: string[]) {
+    const allPresent = presetStackIds.every((id) => optSet.has(id));
+    if (allPresent && optFilterEnabled) {
+      const remaining = optIds.filter((id) => !presetStackIds.includes(id));
+      commitStack(remaining, remaining.length > 0);
+    } else {
+      const base = optFilterEnabled ? optIds : [];
+      const merged = Array.from(new Set([...base, ...presetStackIds]));
+      commitStack(merged, true);
+    }
+  }
+
+  function addCustomKeyword(rawTerm: string) {
+    const cleaned = sanitizeCustomKeyword(rawTerm);
+    if (cleaned.length < 2) return;
+    const exactBuiltin = TECH_STACK_CATALOG.find(
+      (t) => t.id === cleaned || t.label.toLowerCase() === cleaned
+    );
+    const token = exactBuiltin ? exactBuiltin.id : `kw:${cleaned}`;
+    const next = optSet.has(token) ? optIds : [...optIds, token];
+    commitStack(next, true);
+    setQuery('');
+  }
+
+  function toggleStream(streamId: FeedStreamId) {
+    if (streamSet.has(streamId)) {
+      if (optStreams.length === 1) return; // keep at least 1 stream active
+      commitStreams(optStreams.filter((s) => s !== streamId));
+    } else {
+      commitStreams([...optStreams, streamId]);
+    }
+  }
+
+  function togglePause() {
+    if (optIds.length === 0) return;
+    commitStack(optIds, !optFilterEnabled);
+  }
+
+  function resetAll() {
+    setOptIds([]);
+    setOptFilterEnabled(false);
+    setOptStreams(['cves', 'advisories', 'pocs', 'iocs', 'briefings']);
+    setOptSignal('all');
+    writeCookie(STACK_COOKIE_NAME, '');
+    writeCookie(STACK_MODE_COOKIE, 'global');
+    writeCookie(STACK_STREAMS_COOKIE, 'cves,advisories,pocs,iocs,briefings');
+    writeCookie(STACK_SIGNAL_COOKIE, 'all');
+    stripCurationUrlParamsBeforeRefresh();
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
+  async function copyLink(kind: 'share' | 'rss') {
+    const origin = window.location.origin;
+    const params = new URLSearchParams();
+    if (optFilterEnabled && optIds.length > 0) {
+      params.set('stack', optIds.join(','));
+    }
+    if (kind === 'share') {
+      if (optStreams.length < 5) params.set('streams', optStreams.join(','));
+      if (optSignal !== 'all') params.set('signal', optSignal);
+      const qs = params.toString();
+      const url = `${origin}${pathname}${qs ? `?${qs}` : ''}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setNotice('Copied workspace URL');
+        setTimeout(() => setNotice(null), 1800);
+      } catch {
+        // ignore
+      }
+    } else {
+      const qs = optIds.length > 0 ? `?stack=${encodeURIComponent(optIds.join(','))}` : '';
+      try {
+        await navigator.clipboard.writeText(`${origin}/feed/critical.xml${qs}`);
+        setNotice('Copied stack RSS');
+        setTimeout(() => setNotice(null), 1800);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const matchingCatalogItems = useMemo(() => {
+    if (!trimmedQuery) return [];
+    return TECH_STACK_CATALOG.filter(
+      (item) =>
+        item.label.toLowerCase().includes(trimmedQuery) ||
+        item.id.toLowerCase().includes(trimmedQuery) ||
+        item.shortDesc.toLowerCase().includes(trimmedQuery)
+    ).slice(0, 10);
+  }, [trimmedQuery]);
+
+  const cleanedCustomCandidate = sanitizeCustomKeyword(query);
+  const canAddCustomKeyword =
+    cleanedCustomCandidate.length >= 2 &&
+    !TECH_STACK_CATALOG.some(
+      (t) =>
+        t.id === cleanedCustomCandidate ||
+        t.label.toLowerCase() === cleanedCustomCandidate
+    );
+
+  return (
+    <div
+      className="border-t"
+      style={{
+        borderColor: 'var(--border-hairline)',
+        background: 'var(--bg-subtle)',
+      }}
+    >
+      {/* Compact Global Command Bar (always visible across every route) */}
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 overflow-x-auto px-4 py-1.5 text-xs whitespace-nowrap sm:px-6">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setDeckOpen((v) => !v)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2 py-0.5 font-medium transition hover:border-[var(--border-strong)]"
+            style={{
+              background: 'var(--btn-bg)',
+              borderColor: 'var(--btn-border)',
+              color: 'var(--ink-primary)',
             }}
           >
-            <div
-              className="flex h-full w-full max-w-xl flex-col border-l"
-              style={{
-                background: 'var(--bg-surface)',
-                borderColor: 'var(--border-hairline)',
-                boxShadow: 'var(--shadow-float)',
-              }}
-            >
-              {/* Drawer Header */}
-              <div
-                className="flex items-start justify-between border-b px-6 py-4"
-                style={{ borderColor: 'var(--border-hairline)' }}
-              >
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight">
-                    Global Technology Stack Filter
-                  </h2>
-                  <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                    Applies globally across Overview, CVEs, Advisories, PoCs, IOCs, Bulletins, Search (⌘K), and RSS feeds.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className="ui-btn px-2 py-1"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+            <Layers className="h-3 w-3" style={{ color: 'var(--accent-blue)' }} />
+            <span>Stack Command Center</span>
+            {deckOpen ? (
+              <ChevronUp className="h-3 w-3 opacity-70" />
+            ) : (
+              <ChevronDown className="h-3 w-3 opacity-70" />
+            )}
+          </button>
 
-              {/* Quick Presets + Search */}
-              <div
-                className="space-y-3 border-b px-6 py-3.5"
+          {isPending && (
+            <span
+              className="font-mono-code text-[11px]"
+              style={{ color: 'var(--accent-blue)' }}
+            >
+              Syncing…
+            </span>
+          )}
+
+          {optIds.length === 0 ? (
+            <span style={{ color: 'var(--ink-muted)' }}>
+              Viewing all feeds · Click blueprints or add your technologies to curate CVEs, Advisories, PoCs, IOCs &amp; Bulletins
+            </span>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <span
+                className="font-mono-code text-[11px]"
                 style={{
-                  borderColor: 'var(--border-hairline)',
-                  background: 'var(--bg-subtle)',
+                  color: optFilterEnabled ? 'var(--accent-blue)' : 'var(--ink-muted)',
                 }}
               >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className="mr-1 text-[11px] font-semibold uppercase tracking-wider"
-                    style={{ color: 'var(--ink-muted)' }}
+                {optFilterEnabled ? `● Active (${optIds.length}):` : `○ Paused (${optIds.length}):`}
+              </span>
+              {optIds.slice(0, 6).map((id) => (
+                <span
+                  key={id}
+                  style={
+                    optFilterEnabled
+                      ? {
+                          background: 'var(--btn-primary-bg)',
+                          borderColor: 'var(--btn-primary-border)',
+                          color: 'var(--btn-primary-ink)',
+                        }
+                      : {
+                          background: 'var(--btn-bg)',
+                          borderColor: 'var(--btn-border)',
+                          color: 'var(--ink-muted)',
+                        }
+                  }
+                  className="inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[11px] font-medium"
+                >
+                  <button
+                    type="button"
+                    title="Click to focus only this item"
+                    onClick={() => soloTech(id)}
+                    className="cursor-pointer hover:underline"
                   >
-                    Presets
-                  </span>
-                  {STACK_PRESETS.map((preset) => (
+                    {getStackItemLabel(id)}
+                  </button>
+                  <button
+                    type="button"
+                    title={`Remove ${getStackItemLabel(id)}`}
+                    onClick={() => toggleTech(id)}
+                    className="cursor-pointer opacity-75 hover:opacity-100"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </span>
+              ))}
+              {optIds.length > 6 && (
+                <button
+                  type="button"
+                  onClick={() => setDeckOpen(true)}
+                  className="cursor-pointer font-mono-code text-[11px] hover:underline"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  +{optIds.length - 6} more
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div
+          className="flex shrink-0 items-center gap-3 font-medium"
+          style={{ color: 'var(--ink-secondary)' }}
+        >
+          {notice && (
+            <span className="font-mono-code text-[11px]" style={{ color: 'var(--ok-ink)' }}>
+              {notice}
+            </span>
+          )}
+          {optIds.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={togglePause}
+                className="cursor-pointer hover:underline"
+                style={{ color: optFilterEnabled ? 'var(--ink-secondary)' : 'var(--accent-blue)' }}
+              >
+                {optFilterEnabled ? 'Pause' : 'Resume'}
+              </button>
+              <button
+                type="button"
+                onClick={resetAll}
+                className="inline-flex cursor-pointer items-center gap-1 hover:underline"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => copyLink('share')}
+            className="inline-flex cursor-pointer items-center gap-1 hover:underline"
+          >
+            <Share2 className="h-3 w-3" />
+            <span>Share</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => copyLink('rss')}
+            className="inline-flex cursor-pointer items-center gap-1 hover:underline"
+          >
+            <Rss className="h-3 w-3" />
+            <span>RSS</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Expanded Inline Stack Curation Command Deck */}
+      {deckOpen && (
+        <div
+          className="border-t"
+          style={{
+            borderColor: 'var(--border-hairline)',
+            background: 'var(--bg-surface)',
+          }}
+        >
+          <div className="mx-auto max-w-7xl space-y-3.5 px-4 py-4 sm:px-6">
+            {/* Row 1: Blueprints + Inline Search / Custom Watch Input */}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className="mr-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  Blueprints
+                </span>
+                <button
+                  type="button"
+                  onClick={() => commitStack([], false)}
+                  className={
+                    !optFilterEnabled || optIds.length === 0
+                      ? 'ui-pill ui-pill-active !py-1 !text-xs'
+                      : 'ui-pill !py-1 !text-xs'
+                  }
+                >
+                  All Intelligence
+                </button>
+
+                {STACK_PRESETS.map((preset) => {
+                  const isAllActive =
+                    optFilterEnabled && preset.stackIds.every((id) => optSet.has(id));
+                  const partialCount = optFilterEnabled
+                    ? preset.stackIds.filter((id) => optSet.has(id)).length
+                    : 0;
+                  return (
                     <button
                       key={preset.id}
                       type="button"
-                      title={preset.description}
-                      onClick={() => setSelected(preset.stackIds)}
-                      className="ui-pill text-[11.5px]"
+                      title={`Toggle ${preset.label} (${preset.description}) — click multiple blueprints to combine`}
+                      onClick={() => togglePresetBlueprint(preset.stackIds)}
+                      className={
+                        isAllActive
+                          ? 'ui-pill ui-pill-active !py-1 !text-xs'
+                          : 'ui-pill !py-1 !text-xs'
+                      }
                     >
-                      {preset.label}
+                      {isAllActive ? (
+                        <Check className="h-3 w-3" />
+                      ) : (
+                        <Plus className="h-3 w-3 opacity-65" />
+                      )}
+                      <span>{COMPACT_PRESET_LABELS[preset.id] ?? preset.label}</span>
+                      {!isAllActive && partialCount > 0 && (
+                        <span
+                          className="font-mono-code text-[10.5px]"
+                          style={{ color: 'var(--accent-blue)' }}
+                        >
+                          +{partialCount}
+                        </span>
+                      )}
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
 
-                <input
-                  type="text"
-                  value={filterQuery}
-                  onChange={(e) => setFilterQuery(e.target.value)}
-                  placeholder="Filter 42 technologies (Docker, Linux Kernel, FortiOS, Next.js, PostgreSQL)…"
-                  className="ui-input w-full"
-                />
+                <button
+                  type="button"
+                  onClick={() => setCatalogExpanded((v) => !v)}
+                  className={
+                    catalogExpanded
+                      ? 'ui-pill ui-pill-active !py-1 !text-xs'
+                      : 'ui-pill !py-1 !text-xs'
+                  }
+                >
+                  <span>All 42 Technologies</span>
+                  {catalogExpanded ? (
+                    <ChevronUp className="h-3 w-3" />
+                  ) : (
+                    <ChevronDown className="h-3 w-3" />
+                  )}
+                </button>
               </div>
 
-              {/* Categorized Toggle Cards */}
-              <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-                {STACK_CATEGORIES.map((category) => {
-                  const items = TECH_STACK_CATALOG.filter((item) => {
-                    if (item.category !== category) return false;
-                    if (!filterQuery.trim()) return true;
-                    const q = filterQuery.toLowerCase();
-                    return (
-                      item.label.toLowerCase().includes(q) ||
-                      item.id.toLowerCase().includes(q) ||
-                      item.shortDesc.toLowerCase().includes(q)
-                    );
-                  });
-                  if (items.length === 0) return null;
+              {/* Instant Stack & Custom Vendor/Keyword Search Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (matchingCatalogItems.length === 1 && !canAddCustomKeyword) {
+                    toggleTech(matchingCatalogItems[0].id);
+                    setQuery('');
+                  } else if (query.trim().length >= 2) {
+                    addCustomKeyword(query);
+                  }
+                }}
+                className="relative w-full lg:w-96"
+              >
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2"
+                  style={{ color: 'var(--ink-faint)' }}
+                />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Add technology or custom vendor/keyword (e.g. SonicWall, F5)…"
+                  className="ui-input w-full !h-8 !pl-8 !pr-3 !text-[12.75px]"
+                />
+              </form>
+            </div>
 
+            {/* Instant Search Results & Custom Keyword Watch Row */}
+            {trimmedQuery.length > 0 && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 rounded-[5px] border px-3 py-2 text-xs"
+                style={{
+                  borderColor: 'var(--border-control)',
+                  background: 'var(--bg-control)',
+                }}
+              >
+                <span className="mr-1 text-[11.5px]" style={{ color: 'var(--ink-muted)' }}>
+                  Matches:
+                </span>
+                {matchingCatalogItems.map((tech) => {
+                  const active = optFilterEnabled && optSet.has(tech.id);
+                  const count = stackCounts[tech.id] ?? 0;
                   return (
-                    <div key={category}>
-                      <h3
-                        className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider"
+                    <button
+                      key={tech.id}
+                      type="button"
+                      onClick={() => {
+                        toggleTech(tech.id);
+                        setQuery('');
+                      }}
+                      className={
+                        active
+                          ? 'ui-pill ui-pill-active !py-0.5 !text-xs'
+                          : 'ui-pill !py-0.5 !text-xs'
+                      }
+                    >
+                      {active ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                      <span>{tech.label}</span>
+                      <span className="font-mono-code text-[10.5px] opacity-75">
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+                {canAddCustomKeyword && (
+                  <button
+                    type="button"
+                    onClick={() => addCustomKeyword(query)}
+                    className="ui-btn ui-btn-solid !h-7 !px-2.5 !text-xs"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>Watch custom keyword &ldquo;{cleanedCustomCandidate}&rdquo;</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Expandable 5-Category Catalog Grid (inline, no modal disconnect) */}
+            {catalogExpanded && (
+              <div
+                className="grid grid-cols-1 gap-3 rounded-[6px] border p-3.5 sm:grid-cols-2 lg:grid-cols-5"
+                style={{
+                  borderColor: 'var(--border-control)',
+                  background: 'var(--bg-control)',
+                }}
+              >
+                {STACK_CATEGORIES.map((category) => {
+                  const items = TECH_STACK_CATALOG.filter((t) => t.category === category);
+                  return (
+                    <div key={category} className="space-y-1.5">
+                      <div
+                        className="font-mono-code text-[10.5px] font-semibold uppercase tracking-wider"
                         style={{ color: 'var(--ink-muted)' }}
                       >
                         {category}
-                      </h3>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      </div>
+                      <div className="flex flex-wrap gap-1">
                         {items.map((tech) => {
-                          const isChecked = selectedSet.has(tech.id);
-                          const count = stackCounts[tech.id] ?? 0;
+                          const checked = optFilterEnabled && optSet.has(tech.id);
+                          const cnt = stackCounts[tech.id] ?? 0;
                           return (
                             <button
                               key={tech.id}
                               type="button"
-                              onClick={() => toggleStack(tech.id)}
-                              style={
-                                isChecked
-                                  ? {
-                                      borderColor: 'var(--accent-blue)',
-                                      background: 'var(--accent-blue-bg)',
-                                    }
-                                  : {
-                                      borderColor: 'var(--border-hairline)',
-                                      background: 'var(--bg-surface)',
-                                    }
+                              title={tech.shortDesc}
+                              onClick={() => toggleTech(tech.id)}
+                              className={
+                                checked
+                                  ? 'ui-pill ui-pill-active !px-2 !py-0.5 !text-[11.5px]'
+                                  : 'ui-pill !px-2 !py-0.5 !text-[11.5px]'
                               }
-                              className="flex cursor-pointer items-start justify-between gap-2 rounded-lg border p-3 text-left transition hover:border-[var(--border-strong)]"
                             >
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="truncate text-[13px] font-medium">
-                                    {tech.label}
-                                  </span>
-                                  {count > 0 && (
-                                    <span
-                                      className="rounded px-1.5 py-0.5 font-mono-code text-[10.5px]"
-                                      style={{
-                                        background: 'var(--bg-subtle)',
-                                        color: 'var(--ink-muted)',
-                                      }}
-                                    >
-                                      {count}
-                                    </span>
-                                  )}
-                                </div>
-                                <p
-                                  className="mt-0.5 line-clamp-1 text-[11.5px]"
-                                  style={{ color: 'var(--ink-muted)' }}
-                                >
-                                  {tech.shortDesc}
-                                </p>
-                              </div>
-
-                              <span
-                                style={
-                                  isChecked
-                                    ? {
-                                        background: 'var(--accent-blue)',
-                                        borderColor: 'var(--accent-blue)',
-                                        color: '#0b0d12',
-                                      }
-                                    : {
-                                        borderColor: 'var(--border-strong)',
-                                      }
-                                }
-                                className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border"
-                              >
-                                {isChecked && <Check className="h-3 w-3 stroke-[2.75]" />}
-                              </span>
+                              <span>{tech.label}</span>
+                              {cnt > 0 && (
+                                <span className="font-mono-code text-[10px] opacity-70">
+                                  {cnt}
+                                </span>
+                              )}
                             </button>
                           );
                         })}
@@ -291,275 +717,163 @@ export function TechStackManager({
                   );
                 })}
               </div>
+            )}
 
-              {/* Drawer Footer */}
-              <div
-                className="flex items-center justify-between gap-3 border-t px-6 py-4"
-                style={{
-                  borderColor: 'var(--border-hairline)',
-                  background: 'var(--bg-subtle)',
-                }}
-              >
-                <div className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-                  <strong style={{ color: 'var(--ink-primary)' }}>{selected.length}</strong> selected
-                  {selected.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleClearAll}
-                      className="ml-3 cursor-pointer underline underline-offset-2 hover:text-[var(--ink-primary)]"
-                    >
-                      Reset to All Stacks
-                    </button>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="ui-btn"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveModal}
-                    className="ui-btn ui-btn-solid"
-                  >
-                    Apply Globally ({selected.length})
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-    </>
-  );
-}
-
-/**
- * Persistent Global Stack Filter Bar shown inside <header> across EVERY route
- * (Overview, CVEs, Advisories, PoCs, IOCs, Bulletins, CVE Dossiers, API & RSS, Health).
- */
-export function StackContextBanner({
-  savedIds,
-  filterEnabled,
-}: {
-  savedIds: string[];
-  filterEnabled: boolean;
-}) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [notice, setNotice] = useState<string | null>(null);
-
-  function openModal() {
-    window.dispatchEvent(new CustomEvent('ti:open-stack-picker'));
-  }
-
-  function applyPreset(stackIds: string[]) {
-    applyGlobalStackState(router, stackIds, stackIds.length > 0);
-  }
-
-  function removeSingleTag(idToRemove: string) {
-    const next = savedIds.filter((id) => id !== idToRemove);
-    applyGlobalStackState(router, next, next.length > 0 && filterEnabled);
-  }
-
-  function toggleFilterMode() {
-    const nextEnabled = !filterEnabled;
-    writeCookie(STACK_MODE_COOKIE, nextEnabled ? 'active' : 'global');
-    stripStackParamBeforeRefresh();
-    router.refresh();
-  }
-
-  function resetAllStacks() {
-    applyGlobalStackState(router, [], false);
-  }
-
-  async function copyLink(kind: 'share' | 'rss') {
-    const origin = window.location.origin;
-    const ids = savedIds.join(',');
-    const url =
-      kind === 'share'
-        ? `${origin}${pathname}?stack=${ids}`
-        : `${origin}/feed/critical.xml?stack=${ids}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setNotice(kind === 'share' ? 'Copied permalink' : 'Copied RSS URL');
-      setTimeout(() => setNotice(null), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  }
-
-  return (
-    <div
-      className="border-t text-xs"
-      style={{
-        borderColor: 'var(--border-hairline)',
-        background: 'var(--bg-subtle)',
-      }}
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 overflow-x-auto px-4 py-1.5 whitespace-nowrap sm:px-6">
-        {savedIds.length === 0 ? (
-          <>
-            <div className="flex items-center gap-1.5">
-              <span
-                className="mr-1 text-[11.5px] font-medium"
-                style={{ color: 'var(--ink-muted)' }}
-              >
-                Global Stack:
-              </span>
-              <button
-                type="button"
-                onClick={() => applyPreset([])}
-                className="ui-pill ui-pill-active !py-0.5 !text-[11.5px]"
-              >
-                All Stacks
-              </button>
-              {STACK_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  title={`${preset.label}: ${preset.description}`}
-                  onClick={() => applyPreset(preset.stackIds)}
-                  className="ui-pill !py-0.5 !text-[11.5px]"
-                >
-                  {COMPACT_PRESET_LABELS[preset.id] ?? preset.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={openModal}
-                className="ui-pill !py-0.5 !text-[11.5px]"
-                style={{ borderStyle: 'dashed' }}
-              >
-                <Plus className="h-3 w-3" />
-                <span>Customize (42)</span>
-              </button>
-            </div>
-
-            <span
-              className="hidden font-mono-code text-[11px] lg:inline"
-              style={{ color: 'var(--ink-faint)' }}
-            >
-              Applies across all tabs &amp; ⌘K search
-            </span>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-1.5">
-              <span
-                className="inline-flex items-center gap-1.5 font-medium"
-                style={{ color: filterEnabled ? 'var(--ink-primary)' : 'var(--ink-muted)' }}
-              >
+            {/* Active Curated Stack Tray (shows per-item counts & custom keywords) */}
+            {optIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{
-                    background: filterEnabled ? 'var(--accent-blue)' : 'var(--ink-faint)',
-                  }}
-                />
-                {filterEnabled
-                  ? `Global Stack (${savedIds.length}):`
-                  : `Global Stack (Paused — All Stacks):`}
-              </span>
-
-              {savedIds.slice(0, 7).map((id) => (
-                <span
-                  key={id}
-                  style={
-                    filterEnabled
-                      ? {
-                          background: 'var(--accent-blue-bg)',
-                          borderColor: 'var(--accent-blue-border)',
-                          color: 'var(--accent-blue)',
-                        }
-                      : {
-                          background: 'var(--bg-surface)',
-                          borderColor: 'var(--border-hairline)',
-                          color: 'var(--ink-muted)',
-                        }
-                  }
-                  className="inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[11px] font-medium"
-                >
-                  <span>{TECH_STACK_BY_ID.get(id)?.label ?? id}</span>
-                  <button
-                    type="button"
-                    title={`Remove ${TECH_STACK_BY_ID.get(id)?.label ?? id}`}
-                    onClick={() => removeSingleTag(id)}
-                    className="cursor-pointer opacity-70 hover:opacity-100"
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              ))}
-
-              {savedIds.length > 7 && (
-                <button
-                  type="button"
-                  onClick={openModal}
-                  className="cursor-pointer font-mono-code text-[11px] hover:underline"
+                  className="mr-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--ink-muted)' }}
                 >
-                  +{savedIds.length - 7} more
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={openModal}
-                className="ml-0.5 cursor-pointer rounded-[4px] px-1.5 py-0.5 text-[11px] font-medium hover:underline"
-                style={{ color: 'var(--ink-secondary)' }}
-              >
-                + Edit
-              </button>
-            </div>
-
-            <div
-              className="flex shrink-0 items-center gap-3 font-medium"
-              style={{ color: 'var(--ink-secondary)' }}
-            >
-              {notice && (
-                <span
-                  className="font-mono-code text-[11px]"
-                  style={{ color: 'var(--ok-ink)' }}
-                >
-                  {notice}
+                  Your Stack ({optIds.length})
                 </span>
+                {optIds.map((id) => {
+                  const isKw = isCustomKeywordStackId(id);
+                  const count = !isKw ? stackCounts[id] : undefined;
+                  return (
+                    <span
+                      key={id}
+                      style={
+                        optFilterEnabled
+                          ? {
+                              background: 'var(--btn-primary-bg)',
+                              borderColor: 'var(--btn-primary-border)',
+                              color: 'var(--btn-primary-ink)',
+                            }
+                          : {
+                              background: 'var(--btn-bg)',
+                              borderColor: 'var(--btn-border)',
+                              color: 'var(--ink-muted)',
+                            }
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-xs font-medium"
+                    >
+                      <button
+                        type="button"
+                        title="Click to focus only this item"
+                        onClick={() => soloTech(id)}
+                        className="cursor-pointer hover:underline"
+                      >
+                        {getStackItemLabel(id)}
+                      </button>
+                      {typeof count === 'number' && (
+                        <span className="font-mono-code text-[10.5px] opacity-75">
+                          {count}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        title={`Remove ${getStackItemLabel(id)}`}
+                        onClick={() => toggleTech(id)}
+                        className="cursor-pointer opacity-75 hover:opacity-100"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Row 2: Curate Feed Streams (CVEs, Advisories, PoCs, IOCs, Bulletins) & Signal Priority */}
+            <div
+              className="flex flex-col gap-2.5 border-t pt-3 lg:flex-row lg:items-center lg:justify-between"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className="mr-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  Feed Streams
+                </span>
+                {STREAM_DEFS.map((stream) => {
+                  const enabled = streamSet.has(stream.id);
+                  const cnt = scopedCounts[stream.countKey];
+                  return (
+                    <button
+                      key={stream.id}
+                      type="button"
+                      onClick={() => {
+                        if (isOverview) {
+                          toggleStream(stream.id);
+                        } else {
+                          router.push(stream.href);
+                        }
+                      }}
+                      title={
+                        isOverview
+                          ? `Toggle ${stream.label} stream in your Command Center`
+                          : `Open curated ${stream.label}`
+                      }
+                      className={
+                        (isOverview ? enabled : pathname.startsWith(stream.href))
+                          ? 'ui-pill ui-pill-active !py-0.5 !text-xs'
+                          : 'ui-pill !py-0.5 !text-xs opacity-75'
+                      }
+                    >
+                      {isOverview && (
+                        <span className="font-mono-code text-[11px]">
+                          {enabled ? '✓' : '+'}
+                        </span>
+                      )}
+                      <span>{stream.label}</span>
+                      <span className="font-mono-code text-[11px] font-semibold">
+                        {cnt.toLocaleString()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isOverview && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className="mr-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    Signal Focus
+                  </span>
+                  <div
+                    className="inline-flex flex-wrap items-center gap-0.5 rounded-[5px] border p-0.5"
+                    style={{
+                      borderColor: 'var(--btn-border)',
+                      background: 'var(--bg-control)',
+                    }}
+                  >
+                    {SIGNAL_MODES.map((m) => {
+                      const active = optSignal === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => commitSignal(m.id)}
+                          style={
+                            active
+                              ? {
+                                  background: 'var(--seg-active-bg)',
+                                  borderColor: 'var(--seg-active-border)',
+                                  color: 'var(--seg-active-ink)',
+                                }
+                              : {
+                                  borderColor: 'transparent',
+                                  color: 'var(--ink-muted)',
+                                }
+                          }
+                          className="cursor-pointer rounded-[4px] border px-2 py-0.5 text-[11.5px] font-medium transition hover:text-[var(--ink-primary)]"
+                        >
+                          {m.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
-              <button
-                type="button"
-                onClick={toggleFilterMode}
-                className="cursor-pointer hover:underline"
-                style={{ color: filterEnabled ? 'var(--ink-secondary)' : 'var(--accent-blue)' }}
-              >
-                {filterEnabled ? 'Pause (All Stacks)' : `Resume (${savedIds.length})`}
-              </button>
-              <button
-                type="button"
-                onClick={resetAllStacks}
-                className="cursor-pointer hover:underline"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => copyLink('share')}
-                className="cursor-pointer hover:underline"
-              >
-                Share URL
-              </button>
-              <button
-                type="button"
-                onClick={() => copyLink('rss')}
-                className="cursor-pointer hover:underline"
-              >
-                Stack RSS
-              </button>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
