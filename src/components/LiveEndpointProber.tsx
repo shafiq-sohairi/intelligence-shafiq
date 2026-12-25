@@ -135,12 +135,12 @@ export function LiveEndpointProber() {
   return (
     <section className="ui-card overflow-hidden">
       <div
-        className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5"
+        className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4"
         style={{ borderColor: 'var(--border-hairline)' }}
       >
         <div>
-          <h2 className="text-sm font-semibold">Live Endpoint Verification &amp; Response Inspector</h2>
-          <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+          <h2 className="text-[17px] font-semibold">Live Endpoint Verification &amp; Response Inspector</h2>
+          <p className="mt-0.5 text-[14px]" style={{ color: 'var(--ink-muted)' }}>
             Real-time probes executed directly from your browser showing HTTP status, server compute (`X-Response-Time`), round-trip latency, rate-limit headers, and raw payload.
           </p>
         </div>

@@ -43,7 +43,7 @@ export function SeverityBadge({
   return (
     <span
       style={{ color: ink, background: bg, borderColor: border }}
-      className="inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 font-mono-code text-[11px] font-semibold leading-tight whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 font-mono-code text-xs font-semibold leading-tight whitespace-nowrap"
     >
       <span
         style={{ background: dot }}
@@ -63,9 +63,9 @@ export function KevBadge({ ransomware }: { ransomware?: string | null }) {
         background: 'var(--sev-crit-bg)',
         borderColor: 'var(--sev-crit-border)',
       }}
-      className="inline-flex items-center gap-1 rounded-[5px] border px-1.5 py-0.5 font-mono-code text-[10.5px] font-semibold tracking-tight whitespace-nowrap"
+      className="inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px] font-semibold tracking-tight whitespace-nowrap"
     >
-      KEV{ransomware === 'Known' ? ' · Ransomware' : ''}
+      KEV{ransomware === 'Known' ? ' · RANSOM' : ''}
     </span>
   );
 }
@@ -80,7 +80,7 @@ export function PocBadge({ count }: { count: number }) {
         background: 'var(--accent-blue-bg)',
         borderColor: 'var(--accent-blue-border)',
       }}
-      className="inline-flex items-center rounded-[5px] border px-1.5 py-0.5 font-mono-code text-[10.5px] font-medium whitespace-nowrap"
+      className="inline-flex items-center rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px] font-medium whitespace-nowrap"
     >
       {count} {count === 1 ? 'PoC' : 'PoCs'}
     </span>
@@ -110,7 +110,7 @@ export function EpssBadge({
     ? 'var(--sev-crit-dot)'
     : med
     ? 'var(--sev-high-dot)'
-    : 'var(--ink-faint)';
+    : 'var(--accent-blue)';
 
   return (
     <div
@@ -122,13 +122,13 @@ export function EpssBadge({
       className="inline-flex items-center gap-2 whitespace-nowrap"
     >
       <div
-        className="h-1.5 w-9 overflow-hidden rounded-full"
+        className="h-1.5 w-10 overflow-hidden rounded-full"
         style={{ background: 'var(--bg-subtle)' }}
       >
         <div
           className="h-full rounded-full"
           style={{
-            width: `${Math.max(6, Math.min(100, pctNum))}%`,
+            width: `${Math.max(8, Math.min(100, pctNum))}%`,
             background: barColor,
           }}
         />
@@ -136,9 +136,9 @@ export function EpssBadge({
       <span
         style={{
           color: high ? 'var(--sev-crit-ink)' : 'var(--ink-secondary)',
-          fontWeight: high ? 600 : 450,
+          fontWeight: high ? 600 : 500,
         }}
-        className="font-mono-code text-xs"
+        className="font-mono-code text-[12.5px]"
       >
         {pctLabel}
       </span>
@@ -162,7 +162,7 @@ export function StackTagChip({
         color: 'var(--accent-blue)',
         background: 'var(--accent-blue-bg)',
         borderColor: 'var(--accent-blue-border)',
-        fontWeight: 550,
+        fontWeight: 600,
       }
     : {
         color: 'var(--ink-secondary)',
@@ -173,7 +173,7 @@ export function StackTagChip({
   const content = (
     <span
       style={style}
-      className="inline-block rounded-[5px] border px-1.5 py-0.5 text-[11px] leading-tight transition hover:opacity-85"
+      className="inline-block rounded-[4px] border px-2 py-0.5 text-[11.5px] leading-tight whitespace-nowrap transition hover:border-[var(--accent-blue)]"
     >
       {label}
     </span>
@@ -183,6 +183,55 @@ export function StackTagChip({
     return <Link href={href}>{content}</Link>;
   }
   return content;
+}
+
+/**
+ * Renders up to `max` stack tags on a single non-wrapping line (with +N counter)
+ * so table row heights remain strictly uniform across every row.
+ */
+export function InlineStackCell({
+  stackTags,
+  activeSet,
+  max = 2,
+}: {
+  stackTags: string[];
+  activeSet?: Set<string>;
+  max?: number;
+}) {
+  if (!stackTags || stackTags.length === 0) {
+    return (
+      <span className="font-mono-code text-xs" style={{ color: 'var(--ink-faint)' }}>
+        —
+      </span>
+    );
+  }
+  const visible = stackTags.slice(0, max);
+  const extra = stackTags.length - visible.length;
+
+  return (
+    <div className="flex items-center gap-1 whitespace-nowrap">
+      {visible.map((tag) => (
+        <StackTagChip
+          key={tag}
+          stackId={tag}
+          highlighted={activeSet?.has(tag)}
+          href={`/cves?stack=${tag}`}
+        />
+      ))}
+      {extra > 0 && (
+        <span
+          className="rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px]"
+          style={{
+            borderColor: 'var(--border-hairline)',
+            background: 'var(--bg-subtle)',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          +{extra}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function formatShortDate(iso: string | null | undefined): string {
@@ -197,7 +246,7 @@ export function formatRelativeAge(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-  if (diffSec < 60) return 'just now';
+  if (diffSec < 60) return 'now';
   if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
   if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
   return `${Math.floor(diffSec / 86400)}d ago`;
@@ -211,9 +260,9 @@ export function EmptyStateBox({
   description: string;
 }) {
   return (
-    <div className="ui-card p-8 text-center">
-      <p className="text-sm font-semibold">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-xs" style={{ color: 'var(--ink-muted)' }}>
+    <div className="ui-card p-10 text-center">
+      <p className="text-base font-semibold">{title}</p>
+      <p className="mx-auto mt-2 max-w-lg text-[15px] leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
         {description}
       </p>
     </div>

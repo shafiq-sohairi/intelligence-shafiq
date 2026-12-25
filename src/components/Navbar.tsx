@@ -20,28 +20,12 @@ export function Navbar({
   lastSyncAt,
 }: NavbarProps) {
   return (
-    <header
-      className="sticky top-0 z-40 border-b backdrop-blur-md"
-      style={{
-        background: 'color-mix(in srgb, var(--bg-surface) 88%, transparent)',
-        borderColor: 'var(--border-hairline)',
-      }}
-    >
+    <header className="df-header">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-4">
-          <Link href="/" className="flex shrink-0 items-center gap-2">
-            <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] font-mono-code text-xs font-bold tracking-tighter"
-              style={{
-                background: 'var(--ink-primary)',
-                color: 'var(--bg-surface)',
-              }}
-            >
-              TI
-            </span>
-            <span className="text-[13.5px] font-semibold tracking-tight whitespace-nowrap">
-              intelligence.shafiq.my
-            </span>
+          <Link href="/" className="flex shrink-0 items-baseline gap-0.5 font-display text-[17px] font-bold tracking-tight whitespace-nowrap">
+            <span>Shafiq</span>
+            <span className="text-brand-gradient">TI</span>
           </Link>
 
           <div
@@ -65,20 +49,20 @@ export function Navbar({
           <Link
             href="/status"
             title="Live API & feed health telemetry"
-            className="hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-code text-[11px] whitespace-nowrap sm:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono-code text-[11px] uppercase tracking-wider whitespace-nowrap sm:inline-flex"
             style={{
               borderColor: 'var(--border-hairline)',
               background: 'var(--bg-subtle)',
-              color: 'var(--ink-muted)',
+              color: 'var(--ink-secondary)',
             }}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok-dot)' }} />
             <span>Health · {formatRelativeAge(lastSyncAt)}</span>
           </Link>
         </div>
       </div>
 
-      {/* Sub-row horizontal navigation on <1280px so links never squeeze or collide */}
+      {/* Sub-row horizontal navigation on <1280px */}
       <div
         className="border-t px-4 py-1.5 xl:hidden"
         style={{ borderColor: 'var(--border-hairline)' }}

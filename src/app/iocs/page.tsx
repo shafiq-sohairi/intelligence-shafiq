@@ -19,15 +19,18 @@ export default async function IocsPage({
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Indicators of Compromise (IOCs)</h1>
-        <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+        <div className="df-eyebrow">Threat Indicators</div>
+        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+          Indicators of Compromise (IOCs)
+        </h1>
+        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
           Malware C2 infrastructure, payload URLs, and sample SHA256 hashes from abuse.ch (ThreatFox, URLhaus, MalwareBazaar). Network indicators are automatically defanged (`hxxps://`, `[.]`).
         </p>
       </div>
 
-      <form method="GET" action="/iocs" className="ui-card flex flex-wrap items-center gap-2.5 p-3.5 text-xs">
+      <form method="GET" action="/iocs" className="ui-card flex flex-wrap items-center gap-2.5 p-4">
         <input
           type="text"
           name="q"
@@ -41,7 +44,7 @@ export default async function IocsPage({
           <option value="urlhaus">URLhaus</option>
           <option value="malwarebazaar">MalwareBazaar</option>
         </select>
-        <button type="submit" className="ui-btn ui-btn-solid py-2">
+        <button type="submit" className="ui-btn ui-btn-solid py-2.5 px-4">
           Lookup
         </button>
       </form>
@@ -67,20 +70,22 @@ export default async function IocsPage({
               <tbody>
                 {items.map((ioc) => (
                   <tr key={ioc.id}>
-                    <td className="max-w-md break-all font-mono-code text-xs">
-                      {ioc.iocDefanged}
+                    <td className="max-w-md min-w-[260px]">
+                      <div className="cell-2row break-all font-mono-code text-[13.5px]">
+                        {ioc.iocDefanged}
+                      </div>
                     </td>
-                    <td className="whitespace-nowrap text-xs">
+                    <td className="whitespace-nowrap text-[13.5px]">
                       <span className="font-semibold">{ioc.source}</span>
-                      <span className="ml-1.5 font-mono-code" style={{ color: 'var(--ink-muted)' }}>
+                      <span className="ml-1.5 font-mono-code text-xs" style={{ color: 'var(--ink-muted)' }}>
                         ({ioc.iocType})
                       </span>
                     </td>
-                    <td className="whitespace-nowrap text-xs">
+                    <td className="whitespace-nowrap text-[13.5px]">
                       {ioc.malwareFamily ?? '—'}
                     </td>
                     <td
-                      className="font-mono-code text-xs whitespace-nowrap"
+                      className="font-mono-code text-[12.5px] whitespace-nowrap"
                       style={{ color: 'var(--ink-muted)' }}
                     >
                       {formatShortDate(ioc.firstSeenAt)}

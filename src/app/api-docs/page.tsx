@@ -80,15 +80,18 @@ export default async function ApiDocsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Public JSON API &amp; RSS Feeds</h1>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-            Open, read-only endpoints at <code className="font-mono-code">{siteUrl}</code>.
-            Every response includes <code className="font-mono-code">X-Response-Time</code>, <code className="font-mono-code">X-RateLimit-*</code>, and <code className="font-mono-code">Cache-Control</code> headers.
+          <div className="df-eyebrow">Developer &amp; SOC Integration</div>
+          <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            Public JSON API &amp; RSS Feeds
+          </h1>
+          <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+            Open, read-only endpoints at <code className="font-mono-code text-sm">{siteUrl}</code>.
+            Every response includes <code className="font-mono-code text-sm">X-Response-Time</code>, <code className="font-mono-code text-sm">X-RateLimit-*</code>, and <code className="font-mono-code text-sm">Cache-Control</code> headers.
           </p>
         </div>
-        <Link href="/status" className="ui-btn text-xs">
+        <Link href="/status" className="ui-btn ui-btn-sky">
           ● View Live API &amp; Feed Health
         </Link>
       </div>
@@ -99,7 +102,7 @@ export default async function ApiDocsPage() {
       {/* RSS 2.0 Feeds */}
       <section className="ui-card overflow-hidden">
         <div
-          className="border-b px-5 py-3.5 text-sm font-semibold"
+          className="border-b px-5 py-4 text-[16px] font-semibold"
           style={{ borderColor: 'var(--border-hairline)' }}
         >
           RSS 2.0 Feeds (Slack, Microsoft Teams, Discord &amp; Feedly)
@@ -119,12 +122,12 @@ export default async function ApiDocsPage() {
                 <tr key={feed.name}>
                   <td className="font-medium whitespace-nowrap">{feed.name}</td>
                   <td
-                    className="break-all font-mono-code text-xs"
+                    className="max-w-md font-mono-code text-[13px]"
                     style={{ color: 'var(--accent-blue)' }}
                   >
-                    {feed.url}
+                    <span className="cell-1row">{feed.url}</span>
                   </td>
-                  <td className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+                  <td className="text-[13.5px]" style={{ color: 'var(--ink-muted)' }}>
                     {feed.desc}
                   </td>
                   <td className="text-right whitespace-nowrap">

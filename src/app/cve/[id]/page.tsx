@@ -52,7 +52,7 @@ export default async function CveDossierPage({
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/cves" className="ui-btn">
           ← All CVEs
         </Link>
@@ -64,25 +64,28 @@ export default async function CveDossierPage({
             href={`https://nvd.nist.gov/vuln/detail/${cve.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="ui-btn"
+            className="ui-btn ui-btn-sky"
           >
             <span>NIST NVD</span>
-            <ArrowUpRight className="h-3 w-3 opacity-60" />
+            <ArrowUpRight className="h-3 w-3 opacity-75" />
           </a>
         </div>
       </div>
 
       {/* Primary Specification Sheet */}
-      <section className="ui-card p-6">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-mono-code text-2xl font-semibold tracking-tight">{cve.id}</h1>
+      <section className="ui-card-featured p-6 sm:p-7">
+        <div className="df-eyebrow mb-3">Vulnerability Dossier</div>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-mono-code text-2xl font-bold tracking-tight sm:text-3xl">
+            {cve.id}
+          </h1>
           <SeverityBadge severity={cve.cvssSeverity} score={cve.cvssScore} />
           {cve.inKev && <KevBadge ransomware={cve.kevRansomwareUse} />}
           <PocBadge count={exploits.length} />
         </div>
 
         <p
-          className="mt-3.5 text-[14.5px] leading-relaxed"
+          className="mt-4 text-[16.5px] leading-[1.68]"
           style={{ color: 'var(--ink-secondary)' }}
         >
           {cve.description}
@@ -90,44 +93,63 @@ export default async function CveDossierPage({
 
         {/* Structured Telemetry Grid */}
         <dl
-          className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-5 text-xs sm:grid-cols-4"
+          className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t pt-5 sm:grid-cols-4"
           style={{ borderColor: 'var(--border-hairline)' }}
         >
           <div>
-            <dt style={{ color: 'var(--ink-muted)' }}>Published</dt>
-            <dd className="mt-1 font-mono-code font-medium">{formatShortDate(cve.publishedAt)}</dd>
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+              Published
+            </dt>
+            <dd className="mt-1 font-mono-code text-[15px] font-semibold">
+              {formatShortDate(cve.publishedAt)}
+            </dd>
           </div>
           <div>
-            <dt style={{ color: 'var(--ink-muted)' }}>Last Modified</dt>
-            <dd className="mt-1 font-mono-code font-medium">{formatShortDate(cve.lastModifiedAt)}</dd>
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+              Last Modified
+            </dt>
+            <dd className="mt-1 font-mono-code text-[15px] font-semibold">
+              {formatShortDate(cve.lastModifiedAt)}
+            </dd>
           </div>
           <div>
-            <dt style={{ color: 'var(--ink-muted)' }}>
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
               CVSS {cve.cvssVersion ? `(v${cve.cvssVersion})` : ''}
             </dt>
-            <dd className="mt-1 font-mono-code font-medium">
+            <dd className="mt-1 font-mono-code text-[15px] font-semibold">
               {cve.cvssScore !== null ? `${cve.cvssScore.toFixed(1)} / 10.0` : 'Unscored'}
             </dd>
           </div>
           <div>
-            <dt style={{ color: 'var(--ink-muted)' }}>FIRST EPSS (30-day)</dt>
-            <dd className="mt-1">
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+              FIRST EPSS (30-day)
+            </dt>
+            <dd className="mt-1.5">
               <EpssBadge score={cve.epssScore} percentile={cve.epssPercentile} />
             </dd>
           </div>
           <div>
-            <dt style={{ color: 'var(--ink-muted)' }}>Weakness (CWE)</dt>
-            <dd className="mt-1 font-mono-code">
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+              Weakness (CWE)
+            </dt>
+            <dd className="mt-1 font-mono-code text-[14.5px]">
               {cve.cweIds.length > 0 ? cve.cweIds.join(', ') : '—'}
             </dd>
           </div>
           <div>
-            <dt style={{ color: 'var(--ink-muted)' }}>NVD Status</dt>
-            <dd className="mt-1">{cve.vulnStatus ?? '—'}</dd>
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+              NVD Status
+            </dt>
+            <dd className="mt-1 text-[14.5px]">{cve.vulnStatus ?? '—'}</dd>
           </div>
           <div className="col-span-2">
-            <dt style={{ color: 'var(--ink-muted)' }}>CVSS Vector</dt>
-            <dd className="mt-1 break-all font-mono-code text-[11.5px]" style={{ color: 'var(--ink-secondary)' }}>
+            <dt className="text-[13px] font-medium" style={{ color: 'var(--ink-muted)' }}>
+              CVSS Vector
+            </dt>
+            <dd
+              className="mt-1 break-all font-mono-code text-[13.5px]"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
               {cve.cvssVector ?? '—'}
             </dd>
           </div>
@@ -135,14 +157,19 @@ export default async function CveDossierPage({
 
         {(cve.stackTags.length > 0 || cve.cpeProducts.length > 0) && (
           <div
-            className="mt-5 flex flex-wrap items-center gap-1.5 border-t pt-4 text-xs"
+            className="mt-6 flex flex-wrap items-center gap-2 border-t pt-4 text-[13.5px]"
             style={{ borderColor: 'var(--border-hairline)' }}
           >
-            <span className="mr-1" style={{ color: 'var(--ink-muted)' }}>
+            <span className="mr-1 font-medium" style={{ color: 'var(--ink-muted)' }}>
               Affected stack &amp; CPEs:
             </span>
             {cve.stackTags.map((stackId) => (
-              <StackTagChip key={stackId} stackId={stackId} highlighted href={`/cves?stack=${stackId}`} />
+              <StackTagChip
+                key={stackId}
+                stackId={stackId}
+                highlighted
+                href={`/cves?stack=${stackId}`}
+              />
             ))}
             {cve.cpeProducts.map((p) => (
               <Link
@@ -152,7 +179,7 @@ export default async function CveDossierPage({
                   borderColor: 'var(--border-hairline)',
                   background: 'var(--bg-subtle)',
                 }}
-                className="rounded-[5px] border px-1.5 py-0.5 font-mono-code text-[11px] hover:border-[var(--border-strong)]"
+                className="rounded-[4px] border px-2 py-0.5 font-mono-code text-xs hover:border-[var(--accent-blue)]"
               >
                 {p}
               </Link>
@@ -164,16 +191,19 @@ export default async function CveDossierPage({
       {/* CISA KEV Callout */}
       {cve.inKev && (
         <section
-          className="rounded-xl border p-5 text-xs"
+          className="rounded-[6px] border p-5"
           style={{
             background: 'var(--sev-crit-bg)',
             borderColor: 'var(--sev-crit-border)',
           }}
         >
-          <div className="text-[13px] font-semibold" style={{ color: 'var(--sev-crit-ink)' }}>
+          <div className="text-[15.5px] font-semibold" style={{ color: 'var(--sev-crit-ink)' }}>
             Confirmed Active Exploitation — CISA Known Exploited Vulnerabilities (KEV)
           </div>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1" style={{ color: 'var(--ink-primary)' }}>
+          <div
+            className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[14px]"
+            style={{ color: 'var(--ink-primary)' }}
+          >
             <span>
               Added: <strong className="font-mono-code">{cve.kevDateAdded ?? '—'}</strong>
             </span>
@@ -185,7 +215,10 @@ export default async function CveDossierPage({
             </span>
           </div>
           {cve.kevRequiredAction && (
-            <p className="mt-2 leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+            <p
+              className="mt-2.5 text-[14.5px] leading-relaxed"
+              style={{ color: 'var(--ink-secondary)' }}
+            >
               <strong>Required action:</strong> {cve.kevRequiredAction}
             </p>
           )}
@@ -195,13 +228,13 @@ export default async function CveDossierPage({
       {/* Public PoCs */}
       <section className="ui-card overflow-hidden">
         <div
-          className="border-b px-5 py-3.5 text-sm font-semibold"
+          className="border-b px-5 py-4 text-[16px] font-semibold"
           style={{ borderColor: 'var(--border-hairline)' }}
         >
           Public Proof-of-Concept Repositories ({exploits.length})
         </div>
         {exploits.length === 0 ? (
-          <p className="px-5 py-4 text-xs" style={{ color: 'var(--ink-muted)' }}>
+          <p className="px-5 py-5 text-[14.5px]" style={{ color: 'var(--ink-muted)' }}>
             No public GitHub PoC repositories indexed for {cve.id}.
           </p>
         ) : (
@@ -228,8 +261,12 @@ export default async function CveDossierPage({
                         {exp.fullName}
                       </a>
                     </td>
-                    <td style={{ color: 'var(--ink-secondary)' }}>{exp.description ?? '—'}</td>
-                    <td className="text-right font-mono-code">★ {exp.stars}</td>
+                    <td>
+                      <p className="cell-2row" style={{ color: 'var(--ink-secondary)' }}>
+                        {exp.description ?? 'Public proof-of-concept repository'}
+                      </p>
+                    </td>
+                    <td className="text-right font-mono-code whitespace-nowrap">★ {exp.stars}</td>
                   </tr>
                 ))}
               </tbody>
@@ -242,7 +279,7 @@ export default async function CveDossierPage({
       {advisories.length > 0 && (
         <section className="ui-card overflow-hidden">
           <div
-            className="border-b px-5 py-3.5 text-sm font-semibold"
+            className="border-b px-5 py-4 text-[16px] font-semibold"
             style={{ borderColor: 'var(--border-hairline)' }}
           >
             GitHub Package Advisories ({advisories.length})
@@ -267,6 +304,7 @@ export default async function CveDossierPage({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-mono-code font-semibold hover:underline"
+                        style={{ color: 'var(--accent-blue)' }}
                       >
                         {adv.ghsaId}
                       </a>
@@ -278,7 +316,9 @@ export default async function CveDossierPage({
                     <td className="font-mono-code whitespace-nowrap" style={{ color: 'var(--ok-ink)' }}>
                       {adv.patchedVersions ?? '—'}
                     </td>
-                    <td>{adv.summary}</td>
+                    <td>
+                      <p className="cell-2row">{adv.summary}</p>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -291,7 +331,7 @@ export default async function CveDossierPage({
       {briefings.length > 0 && (
         <section className="ui-card overflow-hidden">
           <div
-            className="border-b px-5 py-3.5 text-sm font-semibold"
+            className="border-b px-5 py-4 text-[16px] font-semibold"
             style={{ borderColor: 'var(--border-hairline)' }}
           >
             Referenced in Vendor &amp; CERT Bulletins ({briefings.length})
@@ -314,7 +354,7 @@ export default async function CveDossierPage({
                         href={b.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium hover:underline"
+                        className="cell-2row font-medium hover:text-[var(--accent-blue)] hover:underline"
                       >
                         {b.title}
                       </a>
@@ -332,24 +372,24 @@ export default async function CveDossierPage({
 
       {/* External References */}
       {cve.references.length > 0 && (
-        <section className="ui-card p-5">
-          <h2 className="text-sm font-semibold">
+        <section className="ui-card p-6">
+          <h2 className="text-[16px] font-semibold">
             External Advisories &amp; Patch Links ({cve.references.length})
           </h2>
-          <ul className="mt-3 space-y-1.5 text-xs">
+          <ul className="mt-3.5 space-y-2 text-[14px]">
             {cve.references.map((ref, idx) => (
               <li key={`${ref.url}-${idx}`} className="flex flex-wrap items-baseline gap-2">
                 <a
                   href={ref.url}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="break-all font-mono-code hover:underline"
+                  className="break-all font-mono-code text-[13.5px] hover:underline"
                   style={{ color: 'var(--accent-blue)' }}
                 >
                   {ref.url}
                 </a>
                 {(ref.tags ?? []).length > 0 && (
-                  <span style={{ color: 'var(--ink-muted)' }}>
+                  <span className="text-xs" style={{ color: 'var(--ink-muted)' }}>
                     ({(ref.tags ?? []).join(', ')})
                   </span>
                 )}

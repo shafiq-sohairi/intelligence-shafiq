@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { searchBriefings } from '@/db/queries';
 import { resolveServerStackContext } from '@/lib/stack-server';
-import { EmptyStateBox, formatShortDate, StackTagChip } from '@/components/Badges';
+import { EmptyStateBox, formatShortDate, InlineStackCell } from '@/components/Badges';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,15 +24,18 @@ export default async function BriefingsPage({
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Vendor &amp; CERT Security Bulletins</h1>
-        <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+        <div className="df-eyebrow">Advisories &amp; Research</div>
+        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+          Vendor &amp; CERT Security Bulletins
+        </h1>
+        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
           Advisories and research from CISA, Microsoft MSRC, Google Project Zero, GitHub Security, Cloudflare, and public threat feeds with extracted CVE links.
         </p>
       </div>
 
-      <form method="GET" action="/briefings" className="ui-card flex flex-wrap items-center gap-2.5 p-3.5 text-xs">
+      <form method="GET" action="/briefings" className="ui-card flex flex-wrap items-center gap-2.5 p-4">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
         <input
           type="text"
@@ -41,7 +44,7 @@ export default async function BriefingsPage({
           placeholder="Search title, summary, vendor, or CVE ID…"
           className="ui-input min-w-[240px] flex-1"
         />
-        <button type="submit" className="ui-btn ui-btn-solid py-2">
+        <button type="submit" className="ui-btn ui-btn-solid py-2.5 px-4">
           Search
         </button>
       </form>
@@ -58,7 +61,9 @@ export default async function BriefingsPage({
               <thead>
                 <tr>
                   <th>Source</th>
-                  <th>Bulletin &amp; Extracted CVEs</th>
+                  <th>Bulletin</th>
+                  <th>Referenced CVEs</th>
+                  <th>Stack</th>
                   <th>Published</th>
                 </tr>
               </thead>
@@ -66,52 +71,71 @@ export default async function BriefingsPage({
                 {items.map((b) => (
                   <tr key={b.id}>
                     <td
-                      className="text-xs font-semibold whitespace-nowrap"
+                      className="text-[13.5px] font-semibold whitespace-nowrap"
                       style={{ color: 'var(--ink-secondary)' }}
                     >
                       {b.sourceName}
                     </td>
-                    <td className="max-w-2xl">
-                      <a
-                        href={b.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-baseline gap-1 font-medium hover:underline"
-                      >
-                        <span>{b.title}</span>
-                        <ArrowUpRight className="h-3 w-3 shrink-0 opacity-50" />
-                      </a>
-                      {b.summary && (
+                    <td className="max-w-lg min-w-[260px]">
+                      <div className="min-h-[2.9em] max-h-[2.9em] flex flex-col justify-center">
+                        <a
+                          href={b.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="cell-1row inline-flex items-center gap-1 text-[14.5px] font-semibold hover:text-[var(--accent-blue)] hover:underline"
+                        >
+                          <span className="truncate">{b.title}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </a>
                         <p
-                          className="mt-1 line-clamp-2 text-xs leading-relaxed"
+                          className="cell-1row text-[13.5px]"
                           style={{ color: 'var(--ink-muted)' }}
                         >
-                          {b.summary}
+                          {b.summary || b.title}
                         </p>
-                      )}
-                      {(b.extractedCves.length > 0 || b.stackTags.length > 0) && (
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          {b.extractedCves.map((cveId) => (
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {b.extractedCves.length === 0 ? (
+                        <span className="font-mono-code text-xs" style={{ color: 'var(--ink-faint)' }}>
+                          —
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          {b.extractedCves.slice(0, 2).map((cveId) => (
                             <Link
                               key={cveId}
                               href={`/cve/${cveId}`}
                               style={{
-                                background: 'var(--bg-subtle)',
-                                borderColor: 'var(--border-hairline)',
+                                background: 'var(--accent-blue-bg)',
+                                borderColor: 'var(--accent-blue-border)',
+                                color: 'var(--accent-blue)',
                               }}
-                              className="rounded-[5px] border px-1.5 py-0.5 font-mono-code text-[11px] font-medium hover:border-[var(--border-strong)]"
+                              className="rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px] font-medium"
                             >
                               {cveId}
                             </Link>
                           ))}
-                          {b.stackTags.map((tag) => (
-                            <StackTagChip key={tag} stackId={tag} highlighted={activeSet.has(tag)} />
-                          ))}
+                          {b.extractedCves.length > 2 && (
+                            <span
+                              className="rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px]"
+                              style={{
+                                borderColor: 'var(--border-hairline)',
+                                background: 'var(--bg-subtle)',
+                                color: 'var(--ink-muted)',
+                              }}
+                            >
+                              +{b.extractedCves.length - 2}
+                            </span>
+                          )}
                         </div>
                       )}
                     </td>
+                    <td className="whitespace-nowrap">
+                      <InlineStackCell stackTags={b.stackTags} activeSet={activeSet} max={1} />
+                    </td>
                     <td
-                      className="font-mono-code text-xs whitespace-nowrap"
+                      className="font-mono-code text-[12.5px] whitespace-nowrap"
                       style={{ color: 'var(--ink-muted)' }}
                     >
                       {formatShortDate(b.publishedAt)}

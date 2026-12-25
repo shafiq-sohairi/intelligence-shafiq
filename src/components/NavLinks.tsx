@@ -24,7 +24,13 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
   }
 
   return (
-    <nav className={mobile ? 'flex items-center gap-1 overflow-x-auto' : 'hidden items-center gap-0.5 xl:flex'}>
+    <nav
+      className={
+        mobile
+          ? 'flex items-center gap-1.5 overflow-x-auto'
+          : 'hidden items-center gap-1 xl:flex'
+      }
+    >
       {NAV_ITEMS.map((item) => {
         const active = isActive(item.href);
         return (
@@ -34,15 +40,16 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
             style={
               active
                 ? {
-                    background: 'var(--bg-subtle)',
-                    color: 'var(--ink-primary)',
-                    fontWeight: 600,
+                    background: 'var(--accent-blue-bg)',
+                    color: 'var(--accent-blue)',
+                    borderColor: 'var(--accent-blue-border)',
                   }
                 : {
                     color: 'var(--ink-muted)',
+                    borderColor: 'transparent',
                   }
             }
-            className="shrink-0 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition hover:text-[var(--ink-primary)]"
+            className="shrink-0 rounded-[4px] border px-2.5 py-1 font-mono-code text-[11.5px] font-medium uppercase tracking-wider transition hover:text-[var(--ink-primary)]"
           >
             {item.label}
           </Link>

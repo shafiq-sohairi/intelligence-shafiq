@@ -81,8 +81,8 @@ export function InteractiveApiTester({
           style={{ borderColor: 'var(--border-hairline)' }}
         >
           <div>
-            <h2 className="text-sm font-semibold">REST JSON Endpoints (v1)</h2>
-            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+            <h2 className="text-[17px] font-semibold">REST JSON Endpoints (v1)</h2>
+            <p className="mt-0.5 text-[14px]" style={{ color: 'var(--ink-muted)' }}>
               No API key required · CORS enabled (`*`) · Transparent `X-Response-Time` and `X-RateLimit-*` headers on every call.
             </p>
           </div>

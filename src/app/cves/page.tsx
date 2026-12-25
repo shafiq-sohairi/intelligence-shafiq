@@ -6,10 +6,10 @@ import {
   EmptyStateBox,
   EpssBadge,
   formatShortDate,
+  InlineStackCell,
   KevBadge,
   PocBadge,
   SeverityBadge,
-  StackTagChip,
 } from '@/components/Badges';
 
 export const dynamic = 'force-dynamic';
@@ -72,16 +72,19 @@ export default async function CvesExplorerPage({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">CVE Vulnerabilities</h1>
-        <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-          {total.toLocaleString()} matching records across NIST NVD, CISA KEV, FIRST EPSS, and GitHub PoCs.
+        <div className="df-eyebrow">Vulnerability Database</div>
+        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+          CVE Vulnerabilities
+        </h1>
+        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+          {total.toLocaleString()} matching records cross-referenced across NIST NVD, CISA KEV, FIRST EPSS, and GitHub PoCs.
         </p>
       </div>
 
       {/* Filter Card */}
-      <form method="GET" action="/cves" className="ui-card space-y-3 p-4 text-xs">
+      <form method="GET" action="/cves" className="ui-card space-y-3.5 p-4 text-[13.5px]">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-12">
           <div className="md:col-span-5">
@@ -132,16 +135,16 @@ export default async function CvesExplorerPage({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-          <div className="flex flex-wrap items-center gap-4" style={{ color: 'var(--ink-secondary)' }}>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-5" style={{ color: 'var(--ink-secondary)' }}>
+            <label className="inline-flex cursor-pointer items-center gap-2">
               <input type="checkbox" name="kev" value="1" defaultChecked={sp.kev === '1'} />
               <span>CISA KEV only</span>
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="inline-flex cursor-pointer items-center gap-2">
               <input type="checkbox" name="poc" value="1" defaultChecked={sp.poc === '1'} />
               <span>Has public PoC</span>
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1.5">
+            <label className="inline-flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 name="ransomware"
@@ -153,14 +156,14 @@ export default async function CvesExplorerPage({
           </div>
 
           {(sp.q || sp.severity || sp.kev || sp.poc || sp.ransomware || sp.minEpss) && (
-            <Link href="/cves" className="underline underline-offset-2" style={{ color: 'var(--ink-muted)' }}>
+            <Link href="/cves" className="underline underline-offset-3" style={{ color: 'var(--accent-blue)' }}>
               Reset filters
             </Link>
           )}
         </div>
       </form>
 
-      {/* Results Table Card */}
+      {/* Uniform 2-Row Results Table */}
       {items.length === 0 ? (
         <EmptyStateBox
           title="No CVEs matched"
@@ -176,7 +179,8 @@ export default async function CvesExplorerPage({
                   <th>Severity</th>
                   <th>EPSS (30d)</th>
                   <th>Signals</th>
-                  <th>Description &amp; Affected Stack</th>
+                  <th>Description</th>
+                  <th>Stack</th>
                   <th>Published</th>
                 </tr>
               </thead>
@@ -186,7 +190,8 @@ export default async function CvesExplorerPage({
                     <td className="whitespace-nowrap">
                       <Link
                         href={`/cve/${cve.id}`}
-                        className="font-mono-code text-[13px] font-semibold hover:underline"
+                        className="font-mono-code text-[14px] font-semibold hover:underline"
+                        style={{ color: 'var(--accent-blue)' }}
                       >
                         {cve.id}
                       </Link>
@@ -198,51 +203,34 @@ export default async function CvesExplorerPage({
                       <EpssBadge score={cve.epssScore} percentile={cve.epssPercentile} />
                     </td>
                     <td className="whitespace-nowrap">
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex items-center gap-1">
                         {cve.inKev && <KevBadge ransomware={cve.kevRansomwareUse} />}
                         <PocBadge count={cve.pocCount} />
-                        {cve.cweIds.slice(0, 1).map((cwe) => (
+                        {!cve.inKev && cve.pocCount === 0 && cve.cweIds[0] && (
                           <span
-                            key={cwe}
-                            className="font-mono-code text-[11px]"
+                            className="font-mono-code text-xs"
                             style={{ color: 'var(--ink-muted)' }}
                           >
-                            {cwe}
+                            {cve.cweIds[0]}
                           </span>
-                        ))}
+                        )}
+                        {!cve.inKev && cve.pocCount === 0 && !cve.cweIds[0] && (
+                          <span className="font-mono-code text-xs" style={{ color: 'var(--ink-faint)' }}>
+                            —
+                          </span>
+                        )}
                       </div>
                     </td>
-                    <td className="max-w-xl">
-                      <p
-                        className="line-clamp-2 text-[13px] leading-relaxed"
-                        style={{ color: 'var(--ink-secondary)' }}
-                      >
+                    <td className="max-w-md min-w-[260px]">
+                      <p className="cell-2row text-[14px]" style={{ color: 'var(--ink-secondary)' }}>
                         {cve.description}
                       </p>
-                      {(cve.stackTags.length > 0 || cve.cpeProducts.length > 0) && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                          {cve.stackTags.map((tag) => (
-                            <StackTagChip
-                              key={tag}
-                              stackId={tag}
-                              highlighted={activeSet.has(tag)}
-                              href={`/cves?stack=${tag}`}
-                            />
-                          ))}
-                          {cve.cpeProducts.slice(0, 3).map((prod) => (
-                            <span
-                              key={prod}
-                              className="font-mono-code text-[11px]"
-                              style={{ color: 'var(--ink-muted)' }}
-                            >
-                              {prod}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <InlineStackCell stackTags={cve.stackTags} activeSet={activeSet} max={2} />
                     </td>
                     <td
-                      className="font-mono-code text-xs whitespace-nowrap"
+                      className="font-mono-code text-[12.5px] whitespace-nowrap"
                       style={{ color: 'var(--ink-muted)' }}
                     >
                       {formatShortDate(cve.publishedAt)}
@@ -257,7 +245,7 @@ export default async function CvesExplorerPage({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
+        <div className="flex items-center justify-between pt-1 text-sm" style={{ color: 'var(--ink-muted)' }}>
           <span className="tabular">
             Page <strong style={{ color: 'var(--ink-primary)' }}>{page}</strong> of{' '}
             <strong style={{ color: 'var(--ink-primary)' }}>{totalPages}</strong> ({total.toLocaleString()} records)

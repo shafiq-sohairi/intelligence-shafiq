@@ -5,8 +5,8 @@ import { resolveServerStackContext } from '@/lib/stack-server';
 import {
   EmptyStateBox,
   formatShortDate,
+  InlineStackCell,
   SeverityBadge,
-  StackTagChip,
 } from '@/components/Badges';
 
 export const dynamic = 'force-dynamic';
@@ -33,15 +33,18 @@ export default async function AdvisoriesPage({
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Package Advisories (GHSA)</h1>
-        <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
+        <div className="df-eyebrow">Supply-Chain Intelligence</div>
+        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+          Package Advisories (GHSA)
+        </h1>
+        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
           Reviewed open-source package advisories from the GitHub Advisory Database ({total.toLocaleString()} matching records).
         </p>
       </div>
 
-      <form method="GET" action="/advisories" className="ui-card flex flex-wrap items-center gap-2.5 p-3.5 text-xs">
+      <form method="GET" action="/advisories" className="ui-card flex flex-wrap items-center gap-2.5 p-4">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
         <input
           type="text"
@@ -58,7 +61,7 @@ export default async function AdvisoriesPage({
             </option>
           ))}
         </select>
-        <button type="submit" className="ui-btn ui-btn-solid py-2">
+        <button type="submit" className="ui-btn ui-btn-solid py-2.5 px-4">
           Filter
         </button>
       </form>
@@ -78,8 +81,9 @@ export default async function AdvisoriesPage({
                   <th>CVE</th>
                   <th>Package</th>
                   <th>Severity</th>
-                  <th>Vulnerable / Patched</th>
+                  <th>Versions</th>
                   <th>Summary</th>
+                  <th>Stack</th>
                   <th>Published</th>
                 </tr>
               </thead>
@@ -91,7 +95,8 @@ export default async function AdvisoriesPage({
                         href={adv.htmlUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-mono-code font-semibold hover:underline"
+                        className="font-mono-code text-[13.5px] font-semibold hover:underline"
+                        style={{ color: 'var(--accent-blue)' }}
                       >
                         {adv.ghsaId}
                       </a>
@@ -100,8 +105,7 @@ export default async function AdvisoriesPage({
                       {adv.cveId ? (
                         <Link
                           href={`/cve/${adv.cveId}`}
-                          className="font-mono-code text-xs hover:underline"
-                          style={{ color: 'var(--accent-blue)' }}
+                          className="font-mono-code text-[13px] hover:underline"
                         >
                           {adv.cveId}
                         </Link>
@@ -109,32 +113,30 @@ export default async function AdvisoriesPage({
                         <span style={{ color: 'var(--ink-faint)' }}>—</span>
                       )}
                     </td>
-                    <td className="font-mono-code text-xs whitespace-nowrap">
-                      {adv.ecosystem}/{adv.packageName}
+                    <td className="max-w-[180px] font-mono-code text-[13px]">
+                      <span className="cell-1row">{adv.ecosystem}/{adv.packageName}</span>
                     </td>
                     <td className="whitespace-nowrap">
                       <SeverityBadge severity={adv.severity} score={adv.cvssScore} />
                     </td>
-                    <td className="font-mono-code text-xs whitespace-nowrap">
-                      <div>{adv.vulnerableRange ?? '—'}</div>
-                      {adv.patchedVersions && (
-                        <div style={{ color: 'var(--ok-ink)' }}>fix: {adv.patchedVersions}</div>
-                      )}
+                    <td className="max-w-[150px] font-mono-code text-xs">
+                      <div className="min-h-[2.9em] max-h-[2.9em] flex flex-col justify-center">
+                        <div className="cell-1row">{adv.vulnerableRange ?? '—'}</div>
+                        <div className="cell-1row" style={{ color: 'var(--ok-ink)' }}>
+                          {adv.patchedVersions ? `fix: ${adv.patchedVersions}` : 'unpatched'}
+                        </div>
+                      </div>
                     </td>
-                    <td className="max-w-md">
-                      <p className="text-[13px] leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+                    <td className="max-w-sm min-w-[220px]">
+                      <p className="cell-2row text-[14px]" style={{ color: 'var(--ink-secondary)' }}>
                         {adv.summary}
                       </p>
-                      {adv.stackTags.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {adv.stackTags.map((tag) => (
-                            <StackTagChip key={tag} stackId={tag} highlighted={activeSet.has(tag)} />
-                          ))}
-                        </div>
-                      )}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <InlineStackCell stackTags={adv.stackTags} activeSet={activeSet} max={1} />
                     </td>
                     <td
-                      className="font-mono-code text-xs whitespace-nowrap"
+                      className="font-mono-code text-[12.5px] whitespace-nowrap"
                       style={{ color: 'var(--ink-muted)' }}
                     >
                       {formatShortDate(adv.publishedAt)}
