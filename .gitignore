@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# SQLite Local Data & Runner Locks
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/*.lock
+logs/
+
+# Env & Local Host Hooks
+.env
+.env.local
+.env.*.local
+.local-reload.sh
+
+# OS
+.DS_Store

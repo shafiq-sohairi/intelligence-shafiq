@@ -1,0 +1,28 @@
+name: Deploy Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: [self-hosted, ti-prod]
+    environment: production
+    env:
+      DEPLOY_TARGET: ${{ secrets.APP_DEPLOY_DIR }}
+      _LOG_MASK: ${{ secrets.HOST_MASK }}
+    steps:
+      - name: Sync & reload production service
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_TARGET"
+          ./.local-reload.sh

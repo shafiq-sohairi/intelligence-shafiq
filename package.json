@@ -1,0 +1,47 @@
+{
+  "name": "intelligence-shafiq",
+  "version": "1.0.0",
+  "description": "Open-Source Threat Intelligence & Vulnerability Reference Platform (intelligence.shafiq.my)",
+  "license": "MIT",
+  "private": false,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 3100",
+    "typecheck": "tsc --noEmit",
+    "ti:migrate": "tsx src/runner/index.ts --mode=migrate",
+    "ti:seed": "tsx src/runner/index.ts --mode=seed",
+    "ti:sync": "tsx src/runner/index.ts --mode=sync",
+    "ti:backfill": "tsx src/runner/index.ts --mode=backfill",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "fast-xml-parser": "^5.0.8",
+    "lucide-react": "^0.475.0",
+    "next": "^15.2.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.9",
+    "@types/node": "^22.13.5",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.0.9",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
+  }
+}
