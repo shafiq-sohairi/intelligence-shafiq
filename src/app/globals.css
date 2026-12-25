@@ -193,6 +193,15 @@ h4,
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Clean Architectural Sticky Header (No rainbow gradient underline) */
 .df-header {
   background: var(--df-header-bg);
@@ -405,6 +414,21 @@ input[type="checkbox"]:focus-visible {
   padding: 0.82rem 1rem;
   border-bottom: 1px solid var(--border-hairline);
   vertical-align: middle;
+}
+
+@media (max-width: 639px) {
+  .ui-table {
+    font-size: 13.25px;
+  }
+
+  .ui-table th {
+    padding: 0.55rem 0.65rem;
+    font-size: 10.5px;
+  }
+
+  .ui-table td {
+    padding: 0.65rem 0.65rem;
+  }
 }
 
 .ui-table tbody tr:last-child td {

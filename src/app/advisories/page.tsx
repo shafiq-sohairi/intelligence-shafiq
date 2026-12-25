@@ -51,25 +51,26 @@ export default async function AdvisoriesPage({
         </p>
       </div>
 
-      <form method="GET" action="/advisories" className="ui-card flex flex-wrap items-center gap-2.5 p-4">
+      <form method="GET" action="/advisories" className="ui-card grid grid-cols-2 gap-2 p-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:p-4">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
         <input
           type="text"
           name="q"
           defaultValue={sp.q ?? ''}
           placeholder="Search GHSA ID, CVE ID, or package name (next, django, axios)…"
-          className="ui-input min-w-[240px] flex-1"
+          className="ui-input col-span-2 w-full sm:min-w-[240px] sm:w-auto sm:flex-1"
         />
         <UiSelect
           name="ecosystem"
           ariaLabel="Package ecosystem"
           defaultValue={sp.ecosystem ?? ''}
+          minWidthClass="w-full sm:w-auto sm:min-w-[152px]"
           options={[
             { value: '', label: 'All ecosystems' },
             ...ECOSYSTEMS.map((eco) => ({ value: eco, label: eco })),
           ]}
         />
-        <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
+        <button type="submit" className="ui-btn ui-btn-solid ui-btn-control w-full sm:w-auto">
           Filter
         </button>
       </form>

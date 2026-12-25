@@ -90,12 +90,12 @@ export default async function HomePage({
   const splitBottomColumns = showBriefings && showPocs;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Grounded Command Center Header */}
-      <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+      <section className="flex flex-col justify-between gap-3 sm:gap-4 lg:flex-row lg:items-center">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-[26px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-bold tracking-tight sm:text-[26px]">
               Threat Intelligence Command Center
             </h1>
             {activeStackIds.length > 0 && (
@@ -112,7 +112,7 @@ export default async function HomePage({
               </span>
             )}
           </div>
-          <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+          <p className="mt-1 text-[14px] sm:text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
             {activeStackIds.length > 0
               ? `Curated intelligence feed (${SIGNAL_LABELS[signalMode]}). Toggle technologies, custom keywords, and feed streams in the Stack Command Center above.`
               : 'Pick your stack technologies, custom keywords, and intelligence streams above to curate CVEs, package advisories, public PoCs, defanged IOCs, and CERT bulletins.'}
@@ -136,8 +136,8 @@ export default async function HomePage({
       </section>
 
       {/* Live Curated Telemetry Bar */}
-      <section className="ui-card flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 text-[14px]">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <section className="ui-card px-3.5 py-2.5 text-[13px] sm:px-4 sm:py-3 sm:text-[14px]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:gap-x-6 sm:gap-y-2">
           <InlineStat
             href="/cves"
             value={stats.totalCves.toLocaleString()}

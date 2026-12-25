@@ -27,7 +27,7 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
     <nav
       className={
         mobile
-          ? 'flex items-center gap-5 overflow-x-auto'
+          ? 'no-scrollbar flex items-center gap-4 overflow-x-auto sm:gap-5'
           : 'hidden items-center gap-5 xl:flex'
       }
     >
@@ -48,7 +48,11 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
                     color: 'var(--ink-muted)',
                   }
             }
-            className="shrink-0 py-3.5 text-[13.5px] font-medium transition hover:text-[var(--ink-primary)]"
+            className={
+              mobile
+                ? 'shrink-0 py-2 text-[13px] font-medium transition hover:text-[var(--ink-primary)]'
+                : 'shrink-0 py-3.5 text-[13.5px] font-medium transition hover:text-[var(--ink-primary)]'
+            }
           >
             {item.label}
           </Link>

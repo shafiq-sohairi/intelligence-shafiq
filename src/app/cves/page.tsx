@@ -91,21 +91,22 @@ export default async function CvesExplorerPage({
       </div>
 
       {/* Filter Card */}
-      <form method="GET" action="/cves" className="ui-card space-y-3.5 p-4 text-[13.5px]">
+      <form method="GET" action="/cves" className="ui-card space-y-3 p-3.5 text-[13.5px] sm:space-y-3.5 sm:p-4">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
           <input
             type="text"
             name="q"
             defaultValue={sp.q ?? ''}
             placeholder="Search CVE ID, vendor, product, CWE, or keyword…"
-            className="ui-input min-w-[240px] flex-1"
+            className="ui-input col-span-2 w-full sm:min-w-[240px] sm:w-auto sm:flex-1"
           />
 
           <UiSelect
             name="severity"
             ariaLabel="Severity filter"
             defaultValue={sp.severity ?? ''}
+            minWidthClass="w-full sm:w-auto sm:min-w-[152px]"
             options={[
               { value: '', label: 'All severities' },
               { value: 'CRITICAL', label: 'Critical (≥ 9.0)' },
@@ -119,6 +120,7 @@ export default async function CvesExplorerPage({
             name="minEpss"
             ariaLabel="Minimum EPSS probability"
             defaultValue={sp.minEpss ?? ''}
+            minWidthClass="w-full sm:w-auto sm:min-w-[152px]"
             options={[
               { value: '', label: 'Any EPSS risk' },
               { value: '0.1', label: 'EPSS ≥ 10%' },
@@ -132,7 +134,7 @@ export default async function CvesExplorerPage({
             name="sort"
             ariaLabel="Sort order"
             defaultValue={sort}
-            minWidthClass="min-w-[168px]"
+            minWidthClass="w-full sm:w-auto sm:min-w-[168px]"
             options={[
               { value: 'published', label: 'Newest published' },
               { value: 'modified', label: 'Recently modified' },
@@ -142,7 +144,7 @@ export default async function CvesExplorerPage({
             ]}
           />
 
-          <button type="submit" className="ui-btn ui-btn-solid ui-btn-control px-5">
+          <button type="submit" className="ui-btn ui-btn-solid ui-btn-control w-full sm:w-auto px-5">
             Filter
           </button>
         </div>

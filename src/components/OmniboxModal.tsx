@@ -137,13 +137,14 @@ export function OmniboxModal({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="ui-btn"
+        aria-label="Quick search"
+        className="ui-btn !w-8 !px-0 sm:!w-auto sm:!px-[0.72rem]"
         style={{ color: 'var(--ink-muted)' }}
       >
         <Search className="h-3.5 w-3.5 shrink-0" />
-        <span>Search</span>
+        <span className="hidden sm:inline">Search</span>
         <kbd
-          className="ml-1 rounded-[4px] border px-1.5 py-0.2 font-mono-code text-[10px]"
+          className="ml-1 hidden rounded-[4px] border px-1.5 py-0.2 font-mono-code text-[10px] sm:inline"
           style={{
             borderColor: 'var(--border-hairline)',
             background: 'var(--bg-subtle)',
@@ -161,7 +162,7 @@ export function OmniboxModal({
             role="dialog"
             aria-modal="true"
             aria-label="Quick search"
-            className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 p-4 pt-20 backdrop-blur-[1px]"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-black/45 p-3 pt-12 sm:p-4 sm:pt-20 backdrop-blur-[1px]"
             onClick={(e) => {
               if (e.target === e.currentTarget) setOpen(false);
             }}

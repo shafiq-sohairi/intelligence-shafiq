@@ -53,19 +53,19 @@ export default async function IocsPage({
 
       <form method="GET" action="/iocs" className="ui-card space-y-3 p-4">
         {sp.stack && <input type="hidden" name="stack" value={sp.stack} />}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
           <input
             type="text"
             name="q"
             defaultValue={sp.q ?? ''}
             placeholder="Search SHA256 hash, IP, domain, URL, or malware family (raw or defanged)…"
-            className="ui-input min-w-[240px] flex-1"
+            className="ui-input col-span-2 w-full sm:min-w-[240px] sm:w-auto sm:flex-1"
           />
           <UiSelect
             name="source"
             ariaLabel="IOC feed source"
             defaultValue={sp.source ?? ''}
-            minWidthClass="min-w-[184px]"
+            minWidthClass="w-full sm:w-auto sm:min-w-[184px]"
             options={[
               { value: '', label: `All sources (${total.toLocaleString()})` },
               { value: 'feodotracker', label: 'abuse.ch Feodo C2' },
@@ -76,7 +76,7 @@ export default async function IocsPage({
               { value: 'malwarebazaar', label: 'abuse.ch MalwareBazaar' },
             ]}
           />
-          <button type="submit" className="ui-btn ui-btn-solid ui-btn-control">
+          <button type="submit" className="ui-btn ui-btn-solid ui-btn-control w-full sm:w-auto">
             Lookup
           </button>
         </div>
