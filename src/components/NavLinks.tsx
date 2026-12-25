@@ -37,6 +37,7 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             style={
               active
                 ? {

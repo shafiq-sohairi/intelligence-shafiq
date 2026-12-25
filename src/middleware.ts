@@ -36,6 +36,17 @@ export function middleware(req: NextRequest) {
     },
   });
 
+  // Never emit Set-Cookie on background <Link> or browser speculation prefetches
+  const isPrefetch =
+    req.headers.get('next-router-prefetch') !== null ||
+    req.headers.get('x-middleware-prefetch') !== null ||
+    req.headers.get('purpose') === 'prefetch' ||
+    (req.headers.get('sec-purpose') ?? '').toLowerCase().includes('prefetch');
+
+  if (isPrefetch) {
+    return res;
+  }
+
   if (!isGlobalReset) {
     res.cookies.set(STACK_COOKIE_NAME, serialized, {
       path: '/',
