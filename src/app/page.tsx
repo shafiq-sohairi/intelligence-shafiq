@@ -37,39 +37,19 @@ export default async function HomePage({
   const recentBriefings = searchBriefings({ stackIds: activeStackIds, limit: 8 });
 
   return (
-    <div className="space-y-7">
-      {/* DefendFlow-style Micro Telemetry Ribbon */}
-      <div
-        className="hidden flex-wrap items-center justify-between gap-2 font-mono-code text-[11px] uppercase tracking-[0.14em] md:flex"
-        style={{ color: 'var(--ink-faint)' }}
-      >
-        <span>[INDEX: OPEN THREAT INTELLIGENCE]</span>
-        <span>HOURLY AUTO-SYNC · PUBLIC REST &amp; RSS · ZERO VENDOR LOCK-IN</span>
-        <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--ink-muted)' }}>
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok-dot)' }} />
-          NVD · CISA KEV · EPSS · GHSA · ABUSE.CH
-        </span>
-      </div>
-
-      {/* DefendFlow-style Hero Masthead + Inline Search */}
-      <section className="flex flex-col justify-between gap-6 pt-1 lg:flex-row lg:items-end">
-        <div className="max-w-3xl">
-          <div className="df-eyebrow">Multi-Source Vulnerability Lineage</div>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-[38px] sm:leading-[1.12]">
-            Threat intelligence beyond raw feeds.{' '}
-            <span className="font-serif-brand block sm:inline">
-              Scoped to your exact stack.
-            </span>
+    <div className="space-y-6">
+      {/* Grounded Workbench Header — Zero Marketing Slogans */}
+      <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-[26px]">
+            Vulnerability &amp; Exploit Index
           </h1>
-          <p
-            className="mt-3 max-w-2xl text-[16px] leading-relaxed"
-            style={{ color: 'var(--ink-muted)' }}
-          >
-            Unify NIST NVD CVEs, CISA known exploited vulnerabilities, FIRST EPSS 30-day probabilities, GitHub package advisories, and public proof-of-concept repositories in one open reference.
+          <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+            NIST NVD, CISA KEV, FIRST EPSS, GitHub package advisories, public PoCs, and vendor bulletins.
           </p>
         </div>
 
-        <form action="/cves" method="GET" className="w-full lg:w-96">
+        <form action="/cves" method="GET" className="w-full lg:w-92">
           <div className="relative">
             <Search
               className="pointer-events-none absolute top-3 left-3.5 h-4 w-4"
@@ -79,109 +59,99 @@ export default async function HomePage({
               type="text"
               name="q"
               placeholder="Search CVE, vendor, product, or CWE…"
-              className="ui-input ui-input-search w-full py-2.5 text-[14.5px]"
+              className="ui-input ui-input-search w-full py-2"
             />
           </div>
         </form>
       </section>
 
-      {/* Single-row Stack Pill Bar */}
-      <StackQuickOnboarding
-        hasSavedStack={stackCtx.savedStackIds.length > 0}
-        filterEnabled={stackCtx.filterEnabled}
-        activeIds={activeStackIds}
-      />
+      {/* Unified Workbench Control Bar: Stack Filter + Inline Facet Counts */}
+      <section className="ui-card px-4 py-3.5 space-y-3">
+        <StackQuickOnboarding
+          hasSavedStack={stackCtx.savedStackIds.length > 0}
+          filterEnabled={stackCtx.filterEnabled}
+          activeIds={activeStackIds}
+        />
 
-      {/* Unified 6-Column KPI Panel */}
-      <section
-        className="ui-card grid grid-cols-2 divide-x divide-y overflow-hidden sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0"
-        style={{ borderColor: 'var(--border-hairline)' }}
-      >
-        <KpiCell
-          label={activeStackIds.length ? 'Scoped CVEs' : 'Indexed CVEs'}
-          value={stats.totalCves.toLocaleString()}
-          sub="NIST NVD + KEV"
-          href="/cves"
-          valueColor="var(--accent-blue)"
-        />
-        <KpiCell
-          label="Critical"
-          value={stats.criticalCves.toLocaleString()}
-          sub="CVSS ≥ 9.0"
-          href="/cves?severity=CRITICAL"
-          dotColor="var(--sev-crit-dot)"
-        />
-        <KpiCell
-          label="CISA KEV"
-          value={stats.kevCount.toLocaleString()}
-          sub="Exploited in wild"
-          href="/cves?kev=1"
-          dotColor="var(--sev-high-dot)"
-        />
-        <KpiCell
-          label="EPSS ≥ 50%"
-          value={stats.highEpssCount.toLocaleString()}
-          sub="30-day exploit risk"
-          href="/cves?minEpss=0.5&sort=epss"
-          valueColor="var(--ok-ink)"
-        />
-        <KpiCell
-          label="Public PoCs"
-          value={stats.exploitsCount.toLocaleString()}
-          sub="GitHub repositories"
-          href="/exploits"
-        />
-        <KpiCell
-          label="Advisories"
-          value={stats.advisoriesCount.toLocaleString()}
-          sub={`GHSA · ${stats.iocsCount} IOCs`}
-          href="/advisories"
-        />
-      </section>
-
-      {/* Primary Featured Card: Actively Exploited & High-Risk Vulnerabilities (Strict 2-row height) */}
-      <section className="ui-card-featured overflow-hidden">
         <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-3 text-[14px]"
           style={{ borderColor: 'var(--border-hairline)' }}
         >
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-[18px] font-semibold tracking-tight">
-                Actively Exploited &amp; High-Risk Vulnerabilities
-              </h2>
-              {activeStackIds.length > 0 && (
-                <span
-                  className="rounded-[4px] border px-2 py-0.5 font-mono-code text-[11px] font-medium uppercase tracking-wider"
-                  style={{
-                    borderColor: 'var(--accent-blue-border)',
-                    background: 'var(--accent-blue-bg)',
-                    color: 'var(--accent-blue)',
-                  }}
-                >
-                  {activeStackIds.length} stack filter{activeStackIds.length === 1 ? '' : 's'}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-[14px]" style={{ color: 'var(--ink-muted)' }}>
-              Prioritized by CISA KEV active exploitation, public PoC repositories, and 30-day EPSS probability.
-            </p>
+          <InlineStat
+            href="/cves"
+            value={stats.totalCves.toLocaleString()}
+            label={activeStackIds.length ? 'Scoped CVEs' : 'CVEs'}
+            valueColor="var(--accent-blue)"
+          />
+          <InlineStat
+            href="/cves?severity=CRITICAL"
+            value={stats.criticalCves.toLocaleString()}
+            label="Critical"
+            dotColor="var(--sev-crit-dot)"
+          />
+          <InlineStat
+            href="/cves?kev=1"
+            value={stats.kevCount.toLocaleString()}
+            label="CISA KEV"
+            dotColor="var(--sev-high-dot)"
+          />
+          <InlineStat
+            href="/cves?minEpss=0.5&sort=epss"
+            value={stats.highEpssCount.toLocaleString()}
+            label="EPSS ≥ 50%"
+            dotColor="var(--ok-dot)"
+          />
+          <InlineStat
+            href="/exploits"
+            value={stats.exploitsCount.toLocaleString()}
+            label="Public PoCs"
+          />
+          <InlineStat
+            href="/advisories"
+            value={stats.advisoriesCount.toLocaleString()}
+            label="Package Advisories"
+          />
+        </div>
+      </section>
+
+      {/* Primary Table Above the Fold: Actively Exploited & High-Risk CVEs */}
+      <section className="ui-card overflow-hidden">
+        <div
+          className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-3.5"
+          style={{ borderColor: 'var(--border-hairline)' }}
+        >
+          <div className="flex items-baseline gap-2.5">
+            <h2 className="text-[17px] font-semibold tracking-tight">
+              Actively Exploited &amp; High-Risk CVEs
+            </h2>
+            {activeStackIds.length > 0 && (
+              <span
+                className="font-mono-code text-xs"
+                style={{ color: 'var(--accent-blue)' }}
+              >
+                filtered ({activeStackIds.length})
+              </span>
+            )}
           </div>
-          <Link href="/cves" className="ui-btn ui-btn-sky">
-            <span>Explore all CVEs →</span>
+          <Link
+            href="/cves"
+            className="text-[13.5px] font-medium hover:underline"
+            style={{ color: 'var(--accent-blue)' }}
+          >
+            All CVEs →
           </Link>
         </div>
 
         {watchlist.length === 0 ? (
           <div className="p-10 text-center text-[15px]" style={{ color: 'var(--ink-muted)' }}>
-            No high-risk KEV or PoC vulnerabilities match the active stack filter. Select &ldquo;All Stacks&rdquo; above to view global entries.
+            No KEV or PoC vulnerabilities match the active stack filter. Switch to &ldquo;All Stacks&rdquo; above to view all entries.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="ui-table">
               <thead>
                 <tr>
-                  <th>CVE ID</th>
+                  <th>CVE</th>
                   <th>Severity</th>
                   <th>EPSS (30d)</th>
                   <th>Signals</th>
@@ -209,7 +179,7 @@ export default async function HomePage({
                       <EpssBadge score={cve.epssScore} percentile={cve.epssPercentile} />
                     </td>
                     <td className="whitespace-nowrap">
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2">
                         {cve.inKev && <KevBadge ransomware={cve.kevRansomwareUse} />}
                         <PocBadge count={cve.pocCount} />
                         {!cve.inKev && cve.pocCount === 0 && (
@@ -241,24 +211,23 @@ export default async function HomePage({
         )}
       </section>
 
-      {/* Bottom Two-Column Tables: Both Strictly Uniform 2-Row Height */}
+      {/* Bottom Two-Column Tables (Uniform 2-Row Height, No Redundant Sub-captions) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Vendor & CERT Bulletins (7 cols) */}
         <section className="ui-card overflow-hidden lg:col-span-7">
           <div
-            className="flex items-center justify-between border-b px-5 py-4"
+            className="flex items-baseline justify-between border-b px-5 py-3.5"
             style={{ borderColor: 'var(--border-hairline)' }}
           >
-            <div>
-              <h2 className="text-[17.5px] font-semibold tracking-tight">
-                Vendor &amp; CERT Security Bulletins
-              </h2>
-              <p className="mt-0.5 text-[14px]" style={{ color: 'var(--ink-muted)' }}>
-                Upstream advisories with extracted CVE cross-links
-              </p>
-            </div>
-            <Link href="/briefings" className="ui-btn">
-              All bulletins
+            <h2 className="text-[17px] font-semibold tracking-tight">
+              Vendor &amp; CERT Bulletins
+            </h2>
+            <Link
+              href="/briefings"
+              className="text-[13.5px] font-medium hover:underline"
+              style={{ color: 'var(--accent-blue)' }}
+            >
+              All bulletins →
             </Link>
           </div>
 
@@ -266,7 +235,7 @@ export default async function HomePage({
             <div className="p-6">
               <EmptyStateBox
                 title="No bulletins in current stack scope"
-                description="Switch to All Stacks to inspect all recent CERT and vendor advisories."
+                description="Switch to All Stacks to inspect recent CERT and vendor advisories."
               />
             </div>
           ) : (
@@ -305,29 +274,21 @@ export default async function HomePage({
                             —
                           </span>
                         ) : (
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5">
                             {b.extractedCves.slice(0, 1).map((cveId) => (
                               <Link
                                 key={cveId}
                                 href={`/cve/${cveId}`}
-                                style={{
-                                  background: 'var(--accent-blue-bg)',
-                                  borderColor: 'var(--accent-blue-border)',
-                                  color: 'var(--accent-blue)',
-                                }}
-                                className="rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px] font-medium"
+                                style={{ color: 'var(--accent-blue)' }}
+                                className="font-mono-code text-xs font-medium hover:underline"
                               >
                                 {cveId}
                               </Link>
                             ))}
                             {b.extractedCves.length > 1 && (
                               <span
-                                className="rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px]"
-                                style={{
-                                  borderColor: 'var(--border-hairline)',
-                                  background: 'var(--bg-subtle)',
-                                  color: 'var(--ink-muted)',
-                                }}
+                                className="font-mono-code text-[11px]"
+                                style={{ color: 'var(--ink-muted)' }}
                               >
                                 +{b.extractedCves.length - 1}
                               </span>
@@ -352,19 +313,18 @@ export default async function HomePage({
         {/* Recent Public PoCs (5 cols) */}
         <section className="ui-card overflow-hidden lg:col-span-5">
           <div
-            className="flex items-center justify-between border-b px-5 py-4"
+            className="flex items-baseline justify-between border-b px-5 py-3.5"
             style={{ borderColor: 'var(--border-hairline)' }}
           >
-            <div>
-              <h2 className="text-[17.5px] font-semibold tracking-tight">
-                Recent Public PoCs
-              </h2>
-              <p className="mt-0.5 text-[14px]" style={{ color: 'var(--ink-muted)' }}>
-                Newly updated GitHub exploit repositories
-              </p>
-            </div>
-            <Link href="/exploits" className="ui-btn">
-              All PoCs
+            <h2 className="text-[17px] font-semibold tracking-tight">
+              Recent Public PoCs
+            </h2>
+            <Link
+              href="/exploits"
+              className="text-[13.5px] font-medium hover:underline"
+              style={{ color: 'var(--accent-blue)' }}
+            >
+              All PoCs →
             </Link>
           </div>
 
@@ -381,7 +341,7 @@ export default async function HomePage({
                 <thead>
                   <tr>
                     <th>CVE</th>
-                    <th>Repository &amp; Notes</th>
+                    <th>Repository</th>
                     <th className="text-right">Stars</th>
                   </tr>
                 </thead>
@@ -406,21 +366,21 @@ export default async function HomePage({
                             className="cell-1row inline-flex items-center gap-1 font-mono-code text-[13px] font-medium hover:underline"
                           >
                             <span className="truncate">{exp.fullName}</span>
-                            <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60" />
+                            <ArrowUpRight className="h-3 w-3 shrink-0 opacity-50" />
                           </a>
                           <p
                             className="cell-1row text-[12.5px]"
                             style={{ color: 'var(--ink-muted)' }}
                           >
-                            {exp.description || 'Public proof-of-concept repository'}
+                            {exp.description || 'Proof-of-concept repository'}
                           </p>
                         </div>
                       </td>
                       <td
                         className="text-right font-mono-code text-[12.5px] whitespace-nowrap"
-                        style={{ color: 'var(--ink-secondary)' }}
+                        style={{ color: 'var(--ink-muted)' }}
                       >
-                        ★ {exp.stars}
+                        {exp.stars}
                       </td>
                     </tr>
                   ))}
@@ -434,48 +394,39 @@ export default async function HomePage({
   );
 }
 
-function KpiCell({
-  label,
-  value,
-  sub,
+function InlineStat({
   href,
+  value,
+  label,
   dotColor,
   valueColor,
 }: {
-  label: string;
-  value: string;
-  sub: string;
   href: string;
+  value: string;
+  label: string;
   dotColor?: string;
   valueColor?: string;
 }) {
   return (
     <Link
       href={href}
-      className="block px-5 py-4 transition hover:bg-[var(--bg-hover)]"
-      style={{ borderColor: 'var(--border-hairline)' }}
+      className="inline-flex items-baseline gap-1.5 transition hover:opacity-80"
     >
-      <div
-        className="flex items-center gap-1.5 text-[13.5px] font-medium"
-        style={{ color: 'var(--ink-muted)' }}
-      >
-        {dotColor && (
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ background: dotColor }}
-          />
-        )}
-        <span>{label}</span>
-      </div>
-      <div
-        className="mt-2 font-mono-code text-[26px] font-bold tracking-tight leading-none"
-        style={valueColor ? { color: valueColor } : undefined}
+      {dotColor && (
+        <span
+          className="h-2 w-2 self-center rounded-full"
+          style={{ background: dotColor }}
+        />
+      )}
+      <span
+        className="font-mono-code text-[16px] font-bold"
+        style={valueColor ? { color: valueColor } : { color: 'var(--ink-primary)' }}
       >
         {value}
-      </div>
-      <div className="mt-2 text-[12.5px]" style={{ color: 'var(--ink-faint)' }}>
-        {sub}
-      </div>
+      </span>
+      <span className="text-[13.5px]" style={{ color: 'var(--ink-muted)' }}>
+        {label}
+      </span>
     </Link>
   );
 }

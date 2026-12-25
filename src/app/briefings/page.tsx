@@ -26,11 +26,10 @@ export default async function BriefingsPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="df-eyebrow">Advisories &amp; Research</div>
-        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight">
           Vendor &amp; CERT Security Bulletins
         </h1>
-        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+        <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
           Advisories and research from CISA, Microsoft MSRC, Google Project Zero, GitHub Security, Cloudflare, and public threat feeds with extracted CVE links.
         </p>
       </div>

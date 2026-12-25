@@ -21,22 +21,29 @@ export function Navbar({
 }: NavbarProps) {
   return (
     <header className="df-header">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link href="/" className="flex shrink-0 items-baseline gap-0.5 font-display text-[17px] font-bold tracking-tight whitespace-nowrap">
-            <span>Shafiq</span>
-            <span className="text-brand-gradient">TI</span>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-6">
+          <Link
+            href="/"
+            className="flex shrink-0 items-baseline gap-1 py-3 font-mono-code text-[14px] font-semibold tracking-tight whitespace-nowrap"
+          >
+            <span style={{ color: 'var(--ink-primary)' }}>intelligence</span>
+            <span style={{ color: 'var(--accent-blue)' }}>.shafiq.my</span>
           </Link>
-
-          <div
-            className="hidden h-4 w-[1px] shrink-0 xl:block"
-            style={{ background: 'var(--border-hairline)' }}
-          />
 
           <NavLinks />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2.5 py-2">
+          <Link
+            href="/status"
+            title="API & feed health"
+            className="mr-1.5 hidden shrink-0 items-center gap-1.5 font-mono-code text-xs whitespace-nowrap sm:inline-flex hover:underline"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            <span className="h-2 w-2 rounded-full" style={{ background: 'var(--ok-dot)' }} />
+            <span>{formatRelativeAge(lastSyncAt)}</span>
+          </Link>
           <OmniboxModal />
           <Suspense fallback={null}>
             <TechStackManager
@@ -46,25 +53,12 @@ export function Navbar({
             />
           </Suspense>
           <ThemeToggle />
-          <Link
-            href="/status"
-            title="Live API & feed health telemetry"
-            className="hidden shrink-0 items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono-code text-[11px] uppercase tracking-wider whitespace-nowrap sm:inline-flex"
-            style={{
-              borderColor: 'var(--border-hairline)',
-              background: 'var(--bg-subtle)',
-              color: 'var(--ink-secondary)',
-            }}
-          >
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--ok-dot)' }} />
-            <span>Health · {formatRelativeAge(lastSyncAt)}</span>
-          </Link>
         </div>
       </div>
 
       {/* Sub-row horizontal navigation on <1280px */}
       <div
-        className="border-t px-4 py-1.5 xl:hidden"
+        className="border-t px-4 xl:hidden"
         style={{ borderColor: 'var(--border-hairline)' }}
       >
         <NavLinks mobile />

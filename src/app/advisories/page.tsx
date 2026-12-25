@@ -35,11 +35,10 @@ export default async function AdvisoriesPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="df-eyebrow">Supply-Chain Intelligence</div>
-        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight">
           Package Advisories (GHSA)
         </h1>
-        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+        <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
           Reviewed open-source package advisories from the GitHub Advisory Database ({total.toLocaleString()} matching records).
         </p>
       </div>

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import {
-  Instrument_Serif,
   Inter,
   JetBrains_Mono,
   Plus_Jakarta_Sans,
@@ -21,13 +20,6 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: '--font-plus-jakarta',
   subsets: ['latin'],
   weight: ['500', '600', '700'],
-});
-
-const instrumentSerif = Instrument_Serif({
-  variable: '--font-instrument-serif',
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -68,7 +60,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-theme="dark"
-      className={`${inter.variable} ${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -96,13 +88,9 @@ export default async function RootLayout({
         >
           <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
             <div>
-              <div className="flex items-center gap-2 font-display font-semibold" style={{ color: 'var(--ink-primary)' }}>
+              <div className="flex items-center gap-2 font-mono-code text-sm font-semibold" style={{ color: 'var(--ink-primary)' }}>
                 <span>
-                  Shafiq<span className="text-brand-gradient">Intelligence</span>
-                </span>
-                <span style={{ color: 'var(--border-strong)' }}>·</span>
-                <span className="font-mono-code text-xs font-normal" style={{ color: 'var(--ink-muted)' }}>
-                  intelligence.shafiq.my
+                  intelligence<span style={{ color: 'var(--accent-blue)' }}>.shafiq.my</span>
                 </span>
               </div>
               <p className="mt-1.5 text-[13.5px]">

@@ -73,8 +73,7 @@ export default async function CveDossierPage({
       </div>
 
       {/* Primary Specification Sheet */}
-      <section className="ui-card-featured p-6 sm:p-7">
-        <div className="df-eyebrow mb-3">Vulnerability Dossier</div>
+      <section className="ui-card p-6 sm:p-7">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-mono-code text-2xl font-bold tracking-tight sm:text-3xl">
             {cve.id}

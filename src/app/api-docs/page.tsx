@@ -82,8 +82,7 @@ export default async function ApiDocsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="df-eyebrow">Developer &amp; SOC Integration</div>
-          <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight">
             Public JSON API &amp; RSS Feeds
           </h1>
           <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>

@@ -61,9 +61,8 @@ export function KevBadge({ ransomware }: { ransomware?: string | null }) {
       style={{
         color: 'var(--sev-crit-ink)',
         background: 'var(--sev-crit-bg)',
-        borderColor: 'var(--sev-crit-border)',
       }}
-      className="inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px] font-semibold tracking-tight whitespace-nowrap"
+      className="inline-flex items-center rounded-[3px] px-1.5 py-0.5 font-mono-code text-[11px] font-semibold tracking-tight whitespace-nowrap"
     >
       KEV{ransomware === 'Known' ? ' · RANSOM' : ''}
     </span>
@@ -75,12 +74,8 @@ export function PocBadge({ count }: { count: number }) {
   return (
     <span
       title={`${count} public GitHub proof-of-concept repository(s)`}
-      style={{
-        color: 'var(--accent-blue)',
-        background: 'var(--accent-blue-bg)',
-        borderColor: 'var(--accent-blue-border)',
-      }}
-      className="inline-flex items-center rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px] font-medium whitespace-nowrap"
+      style={{ color: 'var(--accent-blue)' }}
+      className="font-mono-code text-xs font-medium whitespace-nowrap"
     >
       {count} {count === 1 ? 'PoC' : 'PoCs'}
     </span>
@@ -122,7 +117,7 @@ export function EpssBadge({
       className="inline-flex items-center gap-2 whitespace-nowrap"
     >
       <div
-        className="h-1.5 w-10 overflow-hidden rounded-full"
+        className="h-1.5 w-9 overflow-hidden rounded-full"
         style={{ background: 'var(--bg-subtle)' }}
       >
         <div
@@ -161,19 +156,17 @@ export function StackTagChip({
     ? {
         color: 'var(--accent-blue)',
         background: 'var(--accent-blue-bg)',
-        borderColor: 'var(--accent-blue-border)',
         fontWeight: 600,
       }
     : {
         color: 'var(--ink-secondary)',
         background: 'var(--bg-subtle)',
-        borderColor: 'var(--border-hairline)',
       };
 
   const content = (
     <span
       style={style}
-      className="inline-block rounded-[4px] border px-2 py-0.5 text-[11.5px] leading-tight whitespace-nowrap transition hover:border-[var(--accent-blue)]"
+      className="inline-block rounded-[4px] px-2 py-0.5 text-xs leading-tight whitespace-nowrap transition hover:opacity-80"
     >
       {label}
     </span>
@@ -185,10 +178,6 @@ export function StackTagChip({
   return content;
 }
 
-/**
- * Renders up to `max` stack tags on a single non-wrapping line (with +N counter)
- * so table row heights remain strictly uniform across every row.
- */
 export function InlineStackCell({
   stackTags,
   activeSet,
@@ -220,12 +209,8 @@ export function InlineStackCell({
       ))}
       {extra > 0 && (
         <span
-          className="rounded-[4px] border px-1.5 py-0.5 font-mono-code text-[11px]"
-          style={{
-            borderColor: 'var(--border-hairline)',
-            background: 'var(--bg-subtle)',
-            color: 'var(--ink-muted)',
-          }}
+          className="font-mono-code text-[11.5px]"
+          style={{ color: 'var(--ink-muted)' }}
         >
           +{extra}
         </span>
@@ -246,10 +231,10 @@ export function formatRelativeAge(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-  if (diffSec < 60) return 'now';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return `${Math.floor(diffSec / 86400)}d ago`;
+  if (diffSec < 60) return 'synced now';
+  if (diffSec < 3600) return `synced ${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `synced ${Math.floor(diffSec / 3600)}h ago`;
+  return `synced ${Math.floor(diffSec / 86400)}d ago`;
 }
 
 export function EmptyStateBox({

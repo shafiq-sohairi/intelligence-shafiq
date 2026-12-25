@@ -15,9 +15,8 @@ export default async function SystemHealthPage() {
       {/* Header & Raw JSON Health Link */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="df-eyebrow">Operational Transparency</div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">
               API &amp; Feed Health
             </h1>
             <span

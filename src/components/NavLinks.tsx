@@ -27,8 +27,8 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
     <nav
       className={
         mobile
-          ? 'flex items-center gap-1.5 overflow-x-auto'
-          : 'hidden items-center gap-1 xl:flex'
+          ? 'flex items-center gap-5 overflow-x-auto'
+          : 'hidden items-center gap-5 xl:flex'
       }
     >
       {NAV_ITEMS.map((item) => {
@@ -40,16 +40,14 @@ export function NavLinks({ mobile = false }: { mobile?: boolean }) {
             style={
               active
                 ? {
-                    background: 'var(--accent-blue-bg)',
-                    color: 'var(--accent-blue)',
-                    borderColor: 'var(--accent-blue-border)',
+                    color: 'var(--ink-primary)',
+                    boxShadow: 'inset 0 -2px 0 0 var(--accent-blue)',
                   }
                 : {
                     color: 'var(--ink-muted)',
-                    borderColor: 'transparent',
                   }
             }
-            className="shrink-0 rounded-[4px] border px-2.5 py-1 font-mono-code text-[11.5px] font-medium uppercase tracking-wider transition hover:text-[var(--ink-primary)]"
+            className="shrink-0 py-3.5 text-[13.5px] font-medium transition hover:text-[var(--ink-primary)]"
           >
             {item.label}
           </Link>

@@ -21,11 +21,10 @@ export default async function IocsPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="df-eyebrow">Threat Indicators</div>
-        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight">
           Indicators of Compromise (IOCs)
         </h1>
-        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+        <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
           Malware C2 infrastructure, payload URLs, and sample SHA256 hashes from abuse.ch (ThreatFox, URLhaus, MalwareBazaar). Network indicators are automatically defanged (`hxxps://`, `[.]`).
         </p>
       </div>

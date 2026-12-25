@@ -74,12 +74,11 @@ export default async function CvesExplorerPage({
   return (
     <div className="space-y-6">
       <div>
-        <div className="df-eyebrow">Vulnerability Database</div>
-        <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight">
           CVE Vulnerabilities
         </h1>
-        <p className="mt-1.5 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
-          {total.toLocaleString()} matching records cross-referenced across NIST NVD, CISA KEV, FIRST EPSS, and GitHub PoCs.
+        <p className="mt-1 text-[15.5px]" style={{ color: 'var(--ink-muted)' }}>
+          {total.toLocaleString()} matching records across NIST NVD, CISA KEV, FIRST EPSS, and GitHub PoCs.
         </p>
       </div>
 
